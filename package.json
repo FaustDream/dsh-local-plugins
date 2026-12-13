@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-workspace-move",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Cross-workspace session mover for DeepSeek Harness: rewrites the durable session header and storage path, updates workspace membership, and supports virtual grouping folders.",
   "keywords": ["dsh", "dsh-plugin", "workspace", "session", "move", "virtual-group"],
   "license": "MIT",

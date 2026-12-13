@@ -162,10 +162,10 @@ window.__ModuleLoader__.load({
         title: t('dragHint'),
         'aria-label': t('dragHint'),
         style: {
-          border: '1px solid var(--dsw-alias-border)',
-          borderRadius: 6,
+          border: '1px solid var(--dsw-alias-border-l2)',
+          borderRadius: 'var(--dsw-radius-xs)',
           background: 'transparent',
-          color: 'var(--dsw-alias-text-muted)',
+          color: 'var(--dsw-alias-label-secondary)',
           cursor: 'grab',
           font: 'inherit',
           lineHeight: 1,
@@ -217,9 +217,9 @@ window.__ModuleLoader__.load({
             height: hover.rect.height,
             zIndex: 2147483000,
             boxSizing: 'border-box',
-            border: '2px solid var(--dsw-alias-accent)',
-            borderRadius: 8,
-            background: 'var(--dsw-alias-accent-surface)',
+            border: '2px solid var(--dsw-alias-brand-primary)',
+            borderRadius: 'var(--dsw-radius-sm)',
+            background: 'color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent)',
             pointerEvents: 'none',
             display: 'flex',
             alignItems: 'center',
@@ -229,9 +229,9 @@ window.__ModuleLoader__.load({
         }, h('span', {
           style: {
             fontSize: 11,
-            color: 'var(--dsw-alias-accent)',
-            background: 'var(--dsw-alias-surface)',
-            borderRadius: 6,
+            color: 'var(--dsw-alias-brand-primary)',
+            background: 'var(--dsw-alias-bg-elevated)',
+            borderRadius: 'var(--dsw-radius-xs)',
             padding: '2px 6px',
           },
         }, t('dropTarget'))) : null,
@@ -239,7 +239,7 @@ window.__ModuleLoader__.load({
           key: 'backdrop',
           style: {
             position: 'fixed', inset: 0, zIndex: 2147483001,
-            background: 'var(--dsw-alias-scrim)',
+            background: 'var(--dsw-alias-bg-mask-1)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           },
           onClick: () => { if (!confirm.busy) publishOverlay({ confirm: null }) },
@@ -272,11 +272,11 @@ window.__ModuleLoader__.load({
             width: 'min(420px, calc(100vw - 32px))',
             boxSizing: 'border-box',
             padding: 18,
-            borderRadius: 12,
-            border: '1px solid var(--dsw-alias-border)',
-            background: 'var(--dsw-alias-surface)',
-            color: 'var(--dsw-alias-text)',
-            boxShadow: 'var(--dsw-alias-elevation-3, none)',
+            borderRadius: 'var(--dsw-radius-lg)',
+            border: '1px solid var(--dsw-alias-border-l2)',
+            background: 'var(--dsw-alias-bg-elevated)',
+            color: 'var(--dsw-alias-label-primary)',
+            boxShadow: 'var(--dsw-elevation-prominent)',
           },
           onClick: (event) => event.stopPropagation(),
         }, [
@@ -309,7 +309,7 @@ window.__ModuleLoader__.load({
             transform: 'translateX(-50%)',
             zIndex: 2147483002,
             maxWidth: 'min(520px, calc(100vw - 32px))',
-            boxShadow: 'var(--dsw-alias-elevation-2, none)',
+            boxShadow: 'var(--dsw-elevation-soft)',
           },
         }, toast.text) : null,
       ])
@@ -358,10 +358,10 @@ window.__ModuleLoader__.load({
         width: '100%',
         boxSizing: 'border-box',
         padding: '8px 10px',
-        borderRadius: 8,
-        border: '1px solid var(--dsw-alias-border)',
-        background: 'var(--dsw-alias-surface)',
-        color: 'var(--dsw-alias-text)',
+        borderRadius: 'var(--dsw-radius-sm)',
+        border: '1px solid var(--dsw-alias-border-l2)',
+        background: 'var(--dsw-alias-bg-layer-1)',
+        color: 'var(--dsw-alias-label-primary)',
         font: 'inherit',
       }
     }
@@ -369,10 +369,10 @@ window.__ModuleLoader__.load({
     function buttonStyle(primary) {
       return {
         padding: '8px 14px',
-        borderRadius: 8,
-        border: '1px solid var(--dsw-alias-border)',
-        background: primary ? 'var(--dsw-alias-accent)' : 'transparent',
-        color: primary ? 'var(--dsw-alias-on-accent)' : 'var(--dsw-alias-text)',
+        borderRadius: 'var(--dsw-radius-sm)',
+        border: '1px solid var(--dsw-alias-border-l2)',
+        background: primary ? 'var(--dsw-alias-button-primary-fill)' : 'transparent',
+        color: primary ? 'var(--dsw-alias-label-primary-foreground)' : 'var(--dsw-alias-label-primary)',
         cursor: 'pointer',
         font: 'inherit',
       }
@@ -383,13 +383,13 @@ window.__ModuleLoader__.load({
         fontSize: 12,
         lineHeight: 1.5,
         padding: '8px 10px',
-        borderRadius: 8,
+        borderRadius: 'var(--dsw-radius-sm)',
         background: kind === 'error'
-          ? 'var(--dsw-alias-danger-surface)'
-          : 'var(--dsw-alias-surface-subtle)',
+          ? 'color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent)'
+          : 'var(--dsw-alias-bg-layer-1)',
         color: kind === 'error'
-          ? 'var(--dsw-alias-danger)'
-          : 'var(--dsw-alias-text-muted)',
+          ? 'var(--dsw-alias-state-error-primary)'
+          : 'var(--dsw-alias-label-secondary)',
         overflowWrap: 'anywhere',
       }
     }
