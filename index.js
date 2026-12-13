@@ -16,6 +16,7 @@ export const name = 'dsh-browser-hub'
 const NS = 'browser-hub'
 const STATE_VERSION = 1
 const DEFAULT_PORT = 9400
+const DEFAULT_HOMEPAGE = 'https://www.google.com/'
 const MAX_BODY_BYTES = 64 * 1024
 
 const dshHome = () => process.env.DSH_HOME || path.join(homedir(), '.dsh')
@@ -40,6 +41,7 @@ function defaultState() {
       { id: 'bm-x', title: 'X', url: 'https://x.com', profileId: 'alt', createdAt: now },
     ],
     activeProfileId: 'main',
+    homepage: DEFAULT_HOMEPAGE,
   }
 }
 
@@ -69,7 +71,8 @@ function normalizeState(raw) {
         }))
     : base.bookmarks
   const active = profiles.some(p => p.id === raw.activeProfileId) ? raw.activeProfileId : profiles[0].id
-  return { version: STATE_VERSION, profiles, bookmarks, activeProfileId: active }
+  const homepage = isSafeUrl(raw.homepage) ? new URL(raw.homepage).href : DEFAULT_HOMEPAGE
+  return { version: STATE_VERSION, profiles, bookmarks, activeProfileId: active, homepage }
 }
 
 class StateStore {
@@ -200,6 +203,7 @@ function stateView(state, registry) {
     profiles: state.profiles.map(p => ({ id: p.id, name: p.name, running: registry.running(p.id) })),
     bookmarks: state.bookmarks,
     activeProfileId: state.activeProfileId,
+    homepage: state.homepage,
   }
 }
 
@@ -254,6 +258,20 @@ async function handle(request, response, store, registry) {
     const state = await store.update(current => (
       current.profiles.some(p => p.id === body.profileId) ? { ...current, activeProfileId: body.profileId } : current
     ))
+    json(response, 200, { ok: true, state: stateView(state, registry) })
+    return
+  }
+
+  if (action === 'set-homepage') {
+    const url = typeof body.url === 'string' ? body.url.trim() : ''
+    if (!isSafeUrl(url)) { json(response, 400, { ok: false, error: 'http(s) homepage required' }); return }
+    const state = await store.update(current => ({ ...current, homepage: new URL(url).href }))
+    json(response, 200, { ok: true, state: stateView(state, registry) })
+    return
+  }
+
+  if (action === 'reset-homepage') {
+    const state = await store.update(current => ({ ...current, homepage: DEFAULT_HOMEPAGE }))
     json(response, 200, { ok: true, state: stateView(state, registry) })
     return
   }
