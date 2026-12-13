@@ -10,7 +10,7 @@ import { Switch } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import styles from './settings.module.css'
 import { NS, type RainbowKey } from './locales.ts'
-import { DEFAULT_PREFS, loadPrefs, savePrefs, type RainbowPalette, type RainbowPrefs, type RainbowSide } from './preferences.ts'
+import { DEFAULT_PREFS, loadPrefs, savePrefs, type FlowIntensity, type RainbowPalette, type RainbowPrefs, type RainbowSide } from './preferences.ts'
 import { PALETTE_STOPS } from './palettes.ts'
 
 /** 配色方案的选项表（值 → 词典键；跟随主题殿后）。 */
@@ -29,6 +29,13 @@ const SIDE_OPTIONS: readonly { readonly value: RainbowSide; readonly key: Rainbo
   { value: 'all', key: 'sideAll' },
   { value: 'top', key: 'sideTop' },
   { value: 'bottom', key: 'sideBottom' },
+]
+
+/** 流光强度的选项表。 */
+const FLOW_OPTIONS: readonly { readonly value: FlowIntensity; readonly key: RainbowKey }[] = [
+  { value: 0, key: 'flowOff' },
+  { value: 1, key: 'flowSingle' },
+  { value: 2, key: 'flowDual' },
 ]
 
 /**
@@ -178,6 +185,23 @@ export function RainbowSettingsSection({ t }: PropsLocale<typeof NS>): React.Rea
             label={t('breathe')}
             onChange={(next) => { update(prefs, { breathe: next }, commit) }}
           />
+        </div>
+
+        <div className={styles.stackRow}>
+          <span className={styles.label}>{t('flow')}</span>
+          <span className={styles.desc}>{t('flowDesc')}</span>
+          <div className={styles.chipRow}>
+            {FLOW_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={prefs.flow === option.value ? `${styles.chip} ${styles.chipActive}` : styles.chip}
+                onClick={() => { update(prefs, { flow: option.value }, commit) }}
+              >
+                {t(option.key)}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className={styles.resetRow}>

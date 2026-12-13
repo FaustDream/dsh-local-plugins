@@ -40,6 +40,19 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
  * @returns 样式表文本。
  */
 export function rainbowCss(): string {
+  // 流光珠色标：透明 → 白核 → 透明的彗星。亮暗反差才是"流动感"的来源，
+  // 均匀色环旋转时肉眼无法定位位移，加这道高光后立刻能看出水一样的流动。
+  const beadStops = `
+    rgba(255,255,255,1) 0deg,
+    rgba(255,255,255,0.55) 1.2deg,
+    rgba(255,255,255,0.14) 7deg,
+    rgba(255,255,255,0) 18deg,
+    rgba(255,255,255,0) 334deg,
+    rgba(255,255,255,0.05) 344deg,
+    rgba(255,255,255,0.14) 352deg,
+    rgba(255,255,255,0.45) 357deg,
+    rgba(255,255,255,0.85) 359.2deg,
+    rgba(255,255,255,1) 360deg`
   const paletteBlocks = Object.entries(PALETTE_STOPS)
     .map(([name, stops]) => `
 /* 配色方案：${name}。 */
@@ -61,6 +74,9 @@ html[data-crb-palette="${name}"] [data-composer-card] .crb-glow-band {
   --dsh-crb-glow-extent: 14px;
   --dsh-crb-glow-blur: 5px;
   --dsh-crb-glow-opacity: 0.6;
+  /* 流光珠周期：主珠快、次珠慢，方向相反。 */
+  --dsh-crb-bead-a-period: 1.6s;
+  --dsh-crb-bead-b-period: 2.6s;
 }
 
 /* 宿主输入框卡片（ui-conversation InputBar 的稳定 data 锚点）。 */
@@ -119,6 +135,39 @@ html[data-crb-palette="${name}"] [data-composer-card] .crb-glow-band {
 @keyframes dsh-crb-spin {
   to { transform: rotate(360deg); }
 }
+
+/* ——— 流光珠 ——— 父层 .crb-ring 已用 mask 挖成边带，这里的 200% 正方形
+   锥形渐变只负责提供"透明→白核→透明"的高光，随父层遮罩落到 2px 细线上。
+   只动 transform（合成器搬运），渐变只光栅化一次，不逐帧重绘。 */
+[data-composer-card] .crb-bead {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 200%;
+  aspect-ratio: 1 / 1;
+  translate: -50% -50%;
+  background: conic-gradient(from 0deg, ${beadStops});
+  will-change: transform;
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+
+[data-composer-card] .crb-bead--a {
+  animation: dsh-crb-spin var(--dsh-crb-bead-a-period) linear infinite;
+  animation-direction: var(--dsh-crb-direction);
+  animation-delay: -0.4s;
+}
+
+[data-composer-card] .crb-bead--b {
+  animation: dsh-crb-spin var(--dsh-crb-bead-b-period) linear infinite reverse;
+  animation-delay: -1.3s;
+  opacity: 0.72;
+}
+
+/* 流光强度门控：0 全关，1 只留主珠，2 双珠（缺省）。 */
+html[data-crb-flow="0"] [data-composer-card] .crb-bead { display: none; }
+html[data-crb-flow="1"] [data-composer-card] .crb-bead--b { display: none; }
+[data-composer-card]:focus-within .crb-bead { opacity: 1; }
 
 /* ——— 柔光层（静态光晕，默认隐藏，<html data-crb-glow> 点亮）——— */
 [data-composer-card] .crb-glow {
@@ -194,9 +243,18 @@ html[data-crb-breathe] [data-composer-card] .crb-glow {
 /* 会话运行中：流动加速。 */
 html[data-crb-state="running"] [data-composer-card] {
   --dsh-crb-period: 1.2s;
+  --dsh-crb-bead-a-period: 0.9s;
+  --dsh-crb-bead-b-period: 1.4s;
 }
 
-/* 审批等待：琥珀配色 + 缓慢脉冲。 */
+html[data-crb-state="error"] [data-composer-card] {
+  --dsh-crb-bead-a-period: 0.7s;
+  --dsh-crb-bead-b-period: 1.1s;
+}
+html[data-crb-state="attention"] [data-composer-card] {
+  --dsh-crb-bead-a-period: 2.8s;
+  --dsh-crb-bead-b-period: 3.6s;
+}
 html[data-crb-state="attention"] [data-composer-card]::before,
 html[data-crb-state="attention"] [data-composer-card] .crb-conic,
 html[data-crb-state="attention"] [data-composer-card] .crb-glow-band {
@@ -261,7 +319,8 @@ html[data-crb-celebrate] [data-composer-card] .crb-conic {
 /* 总开关关闭：隐藏伪元素、旋转图层与柔光层。 */
 html[data-crb-off] [data-composer-card]::before,
 html[data-crb-off] [data-composer-card] .crb-ring,
-html[data-crb-off] [data-composer-card] .crb-glow {
+html[data-crb-off] [data-composer-card] .crb-glow,
+html[data-crb-off] [data-composer-card] .crb-bead {
   display: none;
 }
 
@@ -276,6 +335,11 @@ html[data-crb-off] [data-composer-card] .crb-glow {
   [data-composer-card] .crb-glow {
     animation: none !important;
   }
+
+  /* 静态描边保留，但不留突兀的白色光点。 */
+  [data-composer-card] .crb-bead {
+    display: none !important;
+  }
 }
 `
 }
@@ -284,7 +348,7 @@ html[data-crb-off] [data-composer-card] .crb-glow {
 const PLUGIN_ID = 'dsh-ui-composer-rainbow'
 
 /** 构建标识。 */
-const CLIENT_BUILD = '1.0.1 (standalone border)'
+const CLIENT_BUILD = '1.1.0 (flowing beads)'
 
 /** 必需服务：slots 渲染接线 + locale 词典注册。 */
 export const inject = ['slots', 'locale']
@@ -329,6 +393,7 @@ function applyInner(ctx: Context): void {
       delete root.dataset.crbSide
       delete root.dataset.crbBreathe
       delete root.dataset.crbGlow
+      delete root.dataset.crbFlow
       root.style.removeProperty('--dsh-crb-period')
       root.style.removeProperty('--dsh-crb-width')
       root.style.removeProperty('--dsh-crb-direction')

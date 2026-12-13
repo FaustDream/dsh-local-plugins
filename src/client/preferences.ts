@@ -17,6 +17,9 @@ export type RainbowPalette = 'rainbow' | 'aurora' | 'sunset' | 'peach' | 'ocean'
 /** 显示位置（CSS 里 mask 保留对应条带）。 */
 export type RainbowSide = 'all' | 'top' | 'bottom'
 
+/** 流光强度：0=关，1=单光点，2=双光点（不同速度/方向，制造液态流动感）。 */
+export type FlowIntensity = 0 | 1 | 2
+
 /** 全部用户偏好。 */
 export interface RainbowPrefs {
   /** 总开关；关闭时样式表隐藏伪元素（不移除插件）。 */
@@ -35,6 +38,8 @@ export interface RainbowPrefs {
   breathe: boolean
   /** 柔光外溢：细线外再叠一层静态软光晕（暗色主题下硬边过渡更自然）。 */
   glow: boolean
+  /** 流光强度：0=关，1=单光点，2=双光点。 */
+  flow: FlowIntensity
 }
 
 /** 默认偏好。 */
@@ -47,11 +52,27 @@ export const DEFAULT_PREFS: Readonly<RainbowPrefs> = Object.freeze({
   side: 'all',
   breathe: false,
   glow: false,
+  flow: 2,
 })
 
 const PALETTES: readonly RainbowPalette[] = ['rainbow', 'aurora', 'sunset', 'peach', 'ocean', 'cyberpunk', 'theme']
 const SIDES: readonly RainbowSide[] = ['all', 'top', 'bottom']
 const STORAGE_KEY = 'dsh-ui-composer-rainbow.prefs'
+
+/**
+ * 把任意来源的流光强度夹紧成 0/1/2（含字符串别名兼容）。
+ * @param raw - 原始值。
+ * @returns 合法强度。
+ */
+function clampFlow(raw: unknown): FlowIntensity {
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return Math.min(2, Math.max(0, Math.round(raw))) as FlowIntensity
+  }
+  if (raw === 'off') return 0
+  if (raw === 'subtle' || raw === 'single') return 1
+  if (raw === 'vivid' || raw === 'dual') return 2
+  return DEFAULT_PREFS.flow
+}
 
 /**
  * 把任意来源的原始值夹紧成合法偏好（localStorage 回读的校验边界）。
@@ -79,6 +100,7 @@ export function clampPrefs(raw: unknown): RainbowPrefs {
       : DEFAULT_PREFS.side,
     breathe: typeof source.breathe === 'boolean' ? source.breathe : DEFAULT_PREFS.breathe,
     glow: typeof source.glow === 'boolean' ? source.glow : DEFAULT_PREFS.glow,
+    flow: clampFlow(source.flow),
   }
 }
 
@@ -122,4 +144,5 @@ export function applyPrefs(prefs: RainbowPrefs): void {
   root.style.setProperty('--dsh-crb-period', `${prefs.periodSec}s`)
   root.style.setProperty('--dsh-crb-width', `${prefs.widthPx}px`)
   root.style.setProperty('--dsh-crb-direction', prefs.reverse ? 'reverse' : 'normal')
+  root.dataset.crbFlow = String(prefs.flow)
 }

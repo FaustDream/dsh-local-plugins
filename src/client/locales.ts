@@ -32,6 +32,11 @@ export type RainbowKey =
   | 'glow'
   | 'glowDesc'
   | 'stateNote'
+  | 'flow'
+  | 'flowDesc'
+  | 'flowOff'
+  | 'flowSingle'
+  | 'flowDual'
   | 'reset'
 
 /** 中文文案。 */
@@ -60,6 +65,11 @@ export const zh: Record<RainbowKey, string> = {
   glow: '柔光外溢',
   glowDesc: '细线外再漾开一圈静态软光晕，暗色主题下过渡更柔和',
   stateNote: '会话运行时自动加速，等待审批时琥珀提醒，出错时红色警示',
+  flow: '流动光点',
+  flowDesc: '沿边框跑动的高光，让流动更容易看出来',
+  flowOff: '关闭',
+  flowSingle: '单光点',
+  flowDual: '双光点',
   reset: '恢复默认',
 }
 
@@ -89,5 +99,10 @@ export const en: Record<RainbowKey, string> = {
   glow: 'Soft glow',
   glowDesc: 'A static halo spilling past the ring — softer transitions in dark themes',
   stateNote: 'Speeds up while running, amber while awaiting approval, red on errors',
+  flow: 'Flow highlight',
+  flowDesc: 'A moving specular bead that makes the flow visible',
+  flowOff: 'Off',
+  flowSingle: 'Single bead',
+  flowDual: 'Two beads',
   reset: 'Reset to defaults',
 }

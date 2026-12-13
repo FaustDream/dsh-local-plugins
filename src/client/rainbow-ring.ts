@@ -32,6 +32,11 @@ const GLOW_BAND_CLASS = 'crb-glow-band'
 /** 挂在「已有旋转图层」的卡片上：让静态兜底的 ::before 退场。 */
 const HAS_RING_CLASS = 'crb-has-ring'
 
+/** 流光珠层：透明→白核→透明的彗星，随父层 mask 切成边带。 */
+const BEAD_CLASS = 'crb-bead'
+const BEAD_A_CLASS = 'crb-bead--a'
+const BEAD_B_CLASS = 'crb-bead--b'
+
 /** 宿主注入元素的归属标记。 */
 const PLUGIN_ID = 'dsh-ui-composer-rainbow'
 
@@ -60,6 +65,15 @@ export function mountRainbowRing(): () => void {
     const conic = document.createElement('div')
     conic.className = CONIC_CLASS
     ring.appendChild(conic)
+    // 两道流光珠：不同周期、相反方向，视觉位移立刻可辨。
+    const beadA = document.createElement('div')
+    beadA.className = `${BEAD_CLASS} ${BEAD_A_CLASS}`
+    beadA.dataset.plugin = PLUGIN_ID
+    const beadB = document.createElement('div')
+    beadB.className = `${BEAD_CLASS} ${BEAD_B_CLASS}`
+    beadB.dataset.plugin = PLUGIN_ID
+    ring.appendChild(beadA)
+    ring.appendChild(beadB)
     card.appendChild(glow)
     card.appendChild(ring)
     card.classList.add(HAS_RING_CLASS)

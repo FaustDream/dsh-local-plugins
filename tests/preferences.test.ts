@@ -15,6 +15,13 @@ describe('clampPrefs', () => {
     expect(clampPrefs({ palette: 'nope', side: 'nope' }).palette).toBe('rainbow')
     expect(clampPrefs({ side: 'nope' }).side).toBe('all')
   })
+  it('clamps flow intensity to 0/1/2 and accepts aliases', () => {
+    expect(clampPrefs({ flow: 9 }).flow).toBe(2)
+    expect(clampPrefs({ flow: -3 }).flow).toBe(0)
+    expect(clampPrefs({ flow: 'off' }).flow).toBe(0)
+    expect(clampPrefs({ flow: 'single' }).flow).toBe(1)
+    expect(clampPrefs({ flow: 'nonsense' }).flow).toBe(DEFAULT_PREFS.flow)
+  })
 })
 
 describe('state projection', () => {

@@ -1,6 +1,6 @@
 {
   "name": "dsh-ui-composer-rainbow",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Rainbow composer border for the DeepSeek Harness chat composer — flowing marquee border with 7 palettes, session-state awareness, soft glow and a settings panel. No desktop pet, no host-side service.",
   "keywords": [
     "deepseek-harness",
