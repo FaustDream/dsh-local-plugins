@@ -3,7 +3,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const { useEffect, useMemo, useRef, useState } = React
+    const { useCallback, useEffect, useMemo, useRef, useState } = React
 
     const NS = 'browser-hub'
     const PANEL_ID = 'browser-hub'
@@ -43,276 +43,350 @@ window.__ModuleLoader__.load({
     }
 
     const styles = `
-      .bh-panel { box-sizing: border-box; width: 100%; height: 100%; overflow: auto; padding: 20px 22px 40px; color: var(--dsw-alias-label-primary, #e6e9ef); background: var(--dsw-alias-bg-body, transparent); font-family: inherit; }
-      .bh-panel * { box-sizing: border-box; }
-      .bh-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
-      .bh-title { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .01em; }
-      .bh-sub { margin: 4px 0 0; font-size: 12.5px; color: var(--dsw-alias-label-secondary, #98a2b3); }
-      .bh-spacer { flex: 1 1 auto; }
-      .bh-btn { appearance: none; border: 1px solid var(--dsw-alias-border-subtle, rgba(255,255,255,.12)); border-radius: 8px; background: var(--dsw-alias-bg-elevated, rgba(255,255,255,.04)); color: inherit; font: inherit; font-size: 13px; padding: 7px 12px; cursor: pointer; transition: background .12s ease, border-color .12s ease; }
+      .bh-shell { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; overflow: hidden; color: var(--dsw-alias-label-primary, #e6e9ef); background: var(--dsw-alias-bg-body, transparent); font-family: inherit; }
+      .bh-shell * { box-sizing: border-box; }
+      .bh-bar { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 8px 12px; border-bottom: 1px solid var(--dsw-alias-border-subtle, rgba(255,255,255,.1)); flex-wrap: wrap; }
+      .bh-btn { appearance: none; border: 1px solid var(--dsw-alias-border-subtle, rgba(255,255,255,.12)); border-radius: 7px; background: var(--dsw-alias-bg-elevated, rgba(255,255,255,.04)); color: inherit; font: inherit; font-size: 13px; min-width: 30px; height: 30px; padding: 0 9px; cursor: pointer; }
       .bh-btn:hover { background: var(--dsw-alias-bg-hover, rgba(255,255,255,.08)); }
       .bh-btn:focus-visible { outline: 2px solid var(--dsw-alias-border-accent, #5b8cff); outline-offset: 2px; }
-      .bh-btn:disabled { opacity: .5; cursor: not-allowed; }
-      .bh-primary { background: var(--dsw-alias-bg-accent, #3b6fe0); border-color: var(--dsw-alias-bg-accent, #3b6fe0); color: var(--dsw-alias-label-on-accent, #fff); }
-      .bh-primary:hover { background: var(--dsw-alias-bg-accent-hover, #4c7ee8); }
-      .bh-section { margin-top: 18px; }
-      .bh-section-title { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-secondary, #98a2b3); }
-      .bh-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-      .bh-tab { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-subtle, rgba(255,255,255,.12)); background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
-      .bh-tab[aria-selected="true"] { background: var(--dsw-alias-bg-selected, rgba(91,140,255,.16)); border-color: var(--dsw-alias-border-accent, #5b8cff); }
+      .bh-btn:disabled { opacity: .45; cursor: not-allowed; }
+      .bh-nav { display: inline-flex; gap: 4px; }
+      .bh-address { flex: 1 1 320px; min-width: 120px; height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--dsw-alias-border-subtle, rgba(255,255,255,.12)); background: var(--dsw-alias-bg-input, rgba(0,0,0,.18)); color: inherit; font: inherit; font-size: 13px; }
+      .bh-address:focus-visible { outline: 2px solid var(--dsw-alias-border-accent, #5b8cff); outline-offset: 1px; }
+      .bh-chips { display: inline-flex; gap: 5px; align-items: center; }
+      .bh-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--dsw-alias-border-subtle, rgba(255,255,255,.12)); background: transparent; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+      .bh-chip[aria-selected="true"] { background: var(--dsw-alias-bg-selected, rgba(91,140,255,.16)); border-color: var(--dsw-alias-border-accent, #5b8cff); }
       .bh-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dsw-alias-label-tertiary, #667085); }
-      .bh-dot.on { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.18); }
-      .bh-bar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-      .bh-input { flex: 1 1 320px; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--dsw-alias-border-subtle, rgba(255,255,255,.12)); background: var(--dsw-alias-bg-input, rgba(0,0,0,.18)); color: inherit; font: inherit; font-size: 13px; }
-      .bh-input:focus-visible { outline: 2px solid var(--dsw-alias-border-accent, #5b8cff); outline-offset: 1px; }
-      .bh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-      .bh-card { position: relative; display: flex; flex-direction: column; gap: 5px; padding: 13px 14px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-subtle, rgba(255,255,255,.1)); background: var(--dsw-alias-bg-elevated, rgba(255,255,255,.035)); }
-      .bh-card-main { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; }
-      .bh-card-main:focus-visible { outline: 2px solid var(--dsw-alias-border-accent, #5b8cff); outline-offset: 3px; border-radius: 3px; }
-      .bh-card-title { font-size: 14px; font-weight: 600; }
-      .bh-card-url { font-size: 11.5px; color: var(--dsw-alias-label-secondary, #98a2b3); word-break: break-all; }
-      .bh-card-account { font-size: 11px; color: var(--dsw-alias-label-tertiary, #667085); }
-      .bh-del { position: absolute; top: 8px; right: 8px; appearance: none; border: 0; background: transparent; color: var(--dsw-alias-label-tertiary, #667085); cursor: pointer; font-size: 16px; line-height: 1; padding: 3px 6px; border-radius: 6px; }
-      .bh-del:hover { color: #f87171; background: var(--dsw-alias-bg-hover, rgba(255,255,255,.08)); }
-      .bh-empty { padding: 22px; text-align: center; font-size: 13px; color: var(--dsw-alias-label-secondary, #98a2b3); border: 1px dashed var(--dsw-alias-border-subtle, rgba(255,255,255,.14)); border-radius: 10px; }
-      .bh-note { margin-top: 18px; padding: 11px 13px; border-radius: 8px; border-left: 3px solid var(--dsw-alias-border-accent, #5b8cff); background: var(--dsw-alias-bg-subtle, rgba(255,255,255,.03)); font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary, #98a2b3); }
-      .bh-err { color: #f87171; font-size: 12px; margin-top: 8px; }
-      .bh-form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-      @media (prefers-reduced-motion: reduce) { .bh-btn { transition: none; } }
+      .bh-dot.on { background: #22c55e; }
+      .bh-wrap { position: relative; flex: 1 1 auto; min-height: 0; }
+      .bh-viewport { position: absolute; inset: 0; }
+      .bh-viewport webview, .bh-viewport iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+      .bh-status { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: transparent; pointer-events: none; }
+      .bh-status.on { background: linear-gradient(90deg, #5b8cff, #22c55e); animation: bh-load 1.1s ease-in-out infinite; }
+      @keyframes bh-load { 0% { opacity: .3; } 50% { opacity: 1; } 100% { opacity: .3; } }
+      .bh-menu { position: absolute; right: 12px; top: 44px; z-index: 30; min-width: 240px; max-height: 60vh; overflow: auto; padding: 6px; border-radius: 10px; border: 1px solid var(--dsw-alias-border-subtle, rgba(255,255,255,.14)); background: var(--dsw-alias-bg-elevated, #1c2029); box-shadow: 0 12px 34px rgba(0,0,0,.35); }
+      .bh-menu-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 8px 9px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+      .bh-menu-item:hover { background: var(--dsw-alias-bg-hover, rgba(255,255,255,.08)); }
+      .bh-menu-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .bh-menu-item small { color: var(--dsw-alias-label-tertiary, #667085); }
+      .bh-hint { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px; color: var(--dsw-alias-label-secondary, #98a2b3); }
+      .bh-hint h2 { margin: 0; font-size: 16px; color: inherit; }
+      .bh-hint p { margin: 0; font-size: 13px; max-width: 420px; line-height: 1.6; }
+      .bh-toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); max-width: 90%; padding: 8px 14px; border-radius: 8px; background: rgba(0,0,0,.72); color: #fff; font-size: 12.5px; z-index: 40; }
+      @media (prefers-reduced-motion: reduce) { .bh-status.on { animation: none; } }
     `
+
+    function normalize(raw) {
+      const value = String(raw ?? '').trim()
+      if (value === '') return ''
+      if (/^https?:\/\//i.test(value)) return value
+      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) return ''
+      return `https://${value}`
+    }
 
     function Panel({ t, ctx }) {
       const [state, setState] = useState(null)
       const [error, setError] = useState('')
-      const [busy, setBusy] = useState(false)
-      const [url, setUrl] = useState('')
-      const [title, setTitle] = useState('')
+      const [address, setAddress] = useState('')
+      const [pageTitle, setPageTitle] = useState('')
+      const [loading, setLoading] = useState(false)
+      const [menu, setMenu] = useState('')
+      const viewportRef = useRef(null)
+      const webviewRef = useRef(null)
+      const leaseRef = useRef(null)
+      const urlRef = useRef('')
       const mounted = useRef(true)
+
+      const bridge = useMemo(() => {
+        const desktop = typeof window !== 'undefined' ? window.dshDesktop : undefined
+        return desktop?.protocolVersion === 1 ? desktop.browser : undefined
+      }, [])
 
       useEffect(() => () => { mounted.current = false }, [])
 
-      const refresh = async () => {
+      const refresh = useCallback(async () => {
         try {
           const next = await getState()
           if (mounted.current) { setState(next); setError('') }
         } catch (e) {
           if (mounted.current) setError(String(e?.message ?? e))
         }
-      }
+      }, [])
 
-      useEffect(() => { void refresh() }, [])
+      useEffect(() => { void refresh() }, [refresh])
 
-      const run = async (payload, after) => {
-        setBusy(true)
-        setError('')
+      const releaseGuest = useCallback(() => {
+        const webview = webviewRef.current
+        if (webview !== null) {
+          try { webview.remove() } catch {}
+          webviewRef.current = null
+        }
+        const lease = leaseRef.current
+        leaseRef.current = null
+        if (bridge !== undefined && lease !== null) {
+          void bridge.release(lease).catch(() => {})
+        }
+        urlRef.current = ''
+        if (mounted.current) { setPageTitle(''); setLoading(false) }
+      }, [bridge])
+
+      useEffect(() => () => { releaseGuest() }, [releaseGuest])
+
+      const loadInto = useCallback((webview, rawUrl) => {
+        const url = normalize(rawUrl)
+        if (url === '') { if (mounted.current) setError(t('invalidUrl')); return }
+        urlRef.current = url
+        if (mounted.current) { setAddress(url); setLoading(true); setError('') }
+        void webview.loadURL(url).catch(e => {
+          if (mounted.current) { setLoading(false); setError(String(e?.message ?? e)) }
+        })
+      }, [t])
+
+      const mountGuest = useCallback(async (profileId, rawUrl) => {
+        releaseGuest()
+        const host = viewportRef.current
+        if (host === null) return
+        if (bridge === undefined) {
+          if (mounted.current) setError(t('desktopOnly'))
+          return
+        }
         try {
-          const result = await act(payload)
-          if (result?.state && mounted.current) setState(result.state)
-          if (after) after()
-          await refresh()
+          const reservation = await bridge.acquire(`browser-hub:profile:${profileId}`)
+          if (!mounted.current || viewportRef.current !== host) {
+            void bridge.release(reservation.lease).catch(() => {})
+            return
+          }
+          const webview = document.createElement('webview')
+          webview.setAttribute('name', reservation.lease)
+          webview.setAttribute('partition', reservation.partition)
+          webview.setAttribute('allowpopups', '')
+          webview.setAttribute('src', `about:blank#${reservation.lease}`)
+          webview.setAttribute('aria-label', t('viewportLabel'))
+
+          let firstReady = true
+          webview.addEventListener('dom-ready', () => {
+            if (webviewRef.current !== webview) return
+            if (mounted.current) setPageTitle(webview.getTitle?.() ?? '')
+            if (firstReady) { firstReady = false; loadInto(webview, rawUrl) }
+          })
+          webview.addEventListener('did-navigate', () => {
+            if (webviewRef.current !== webview || !mounted.current) return
+            const current = webview.getURL?.() ?? ''
+            if (current !== '') { urlRef.current = current; setAddress(current) }
+          })
+          webview.addEventListener('did-navigate-in-page', event => {
+            if (webviewRef.current !== webview || !mounted.current || event?.isMainFrame !== true) return
+            const current = webview.getURL?.() ?? ''
+            if (current !== '') { urlRef.current = current; setAddress(current) }
+          })
+          webview.addEventListener('page-title-updated', () => {
+            if (webviewRef.current === webview && mounted.current) setPageTitle(webview.getTitle?.() ?? '')
+          })
+          webview.addEventListener('did-start-loading', () => {
+            if (webviewRef.current === webview && mounted.current) setLoading(true)
+          })
+          webview.addEventListener('did-stop-loading', () => {
+            if (webviewRef.current === webview && mounted.current) setLoading(false)
+          })
+          webview.addEventListener('did-fail-load', event => {
+            if (webviewRef.current !== webview || !mounted.current) return
+            if (event?.isMainFrame === true && event?.errorCode !== -3) {
+              setLoading(false)
+              setError(`${t('loadFailed')} ${event.errorCode}`)
+            }
+          })
+          webview.addEventListener('destroyed', () => {
+            if (webviewRef.current === webview && mounted.current) setLoading(false)
+          })
+
+          host.appendChild(webview)
+          webviewRef.current = webview
+          leaseRef.current = reservation.lease
         } catch (e) {
           if (mounted.current) setError(String(e?.message ?? e))
-        } finally {
-          if (mounted.current) setBusy(false)
         }
-      }
+      }, [bridge, loadInto, releaseGuest, t])
 
       const profiles = state?.profiles ?? []
       const bookmarks = state?.bookmarks ?? []
       const activeId = state?.activeProfileId ?? profiles[0]?.id ?? ''
       const activeProfile = profiles.find(p => p.id === activeId)
-      const accountLabel = useMemo(() => {
-        const map = {}
-        for (const p of profiles) map[p.id] = p.name
-        return map
-      }, [profiles])
 
-      const openUrl = (target) => {
-        if (!/^https?:\/\//i.test(target)) {
-          setError(t('invalidUrl'))
-          return
+      const initialUrl = useRef(null)
+      useEffect(() => {
+        if (state === null || activeId === '') return
+        if (initialUrl.current === null) {
+          initialUrl.current = bookmarks.find(b => b.profileId === activeId)?.url ?? 'https://www.google.com'
+          void mountGuest(activeId, initialUrl.current)
         }
-        void run({ action: 'open', url: target, profileId: activeId }, () => setUrl(''))
+      }, [state, activeId, bookmarks, mountGuest])
+
+      const switchProfile = (profileId, url) => {
+        if (profileId === activeId) return
+        initialUrl.current = url ?? bookmarks.find(b => b.profileId === profileId)?.url ?? 'https://www.google.com'
+        void act({ action: 'activate', profileId }).then(result => {
+          if (result?.state && mounted.current) setState(result.state)
+        }).catch(e => { if (mounted.current) setError(String(e?.message ?? e)) })
+        void mountGuest(profileId, initialUrl.current)
       }
 
-      const openInRight = (target) => {
-        if (!/^https?:\/\//i.test(target)) {
-          setError(t('invalidUrl'))
-          return
-        }
-        const sidebar = typeof ctx.get === 'function' ? ctx.get('sidebarRight') : ctx.sidebarRight
-        if (typeof sidebar?.openTab !== 'function') {
-          setError(t('rightUnavailable'))
-          return
-        }
+      const submitAddress = event => {
+        event.preventDefault()
+        const webview = webviewRef.current
+        if (webview === null) { setError(t('desktopOnly')); return }
+        loadInto(webview, address)
+      }
+
+      const navigate = command => {
+        const webview = webviewRef.current
+        if (webview === null || typeof webview[command] !== 'function') return
+        try { webview[command]() } catch (e) { setError(String(e?.message ?? e)) }
+      }
+
+      const openExternal = async () => {
         try {
-          sidebar.openTab('browser', { params: { url: target } })
-          setError('')
-        } catch (e) {
-          setError(String(e?.message ?? e))
-        }
+          const result = await act({ action: 'open', url: urlRef.current || address, profileId: activeId })
+          if (result?.state && mounted.current) setState(result.state)
+        } catch (e) { if (mounted.current) setError(String(e?.message ?? e)) }
       }
 
-      return h('div', { className: 'bh-panel' },
+      const saveBookmark = async () => {
+        const url = urlRef.current
+        if (url === '') { setError(t('invalidUrl')); return }
+        try {
+          const result = await act({
+            action: 'add-bookmark',
+            title: pageTitle || new URL(url).hostname,
+            url,
+            profileId: activeId,
+          })
+          if (result?.state && mounted.current) setState(result.state)
+          setMenu('')
+          setError('')
+        } catch (e) { if (mounted.current) setError(String(e?.message ?? e)) }
+      }
+
+      return h('div', { className: 'bh-shell' },
         h('style', null, styles),
-        h('div', { className: 'bh-head' },
-          h('div', null,
-            h('h1', { className: 'bh-title' }, t('title')),
-            h('p', { className: 'bh-sub' }, t('subtitle')),
+        h('div', { className: 'bh-bar' },
+          h('div', { className: 'bh-nav' },
+            h('button', { type: 'button', className: 'bh-btn', title: t('back'), 'aria-label': t('back'), onClick: () => navigate('goBack') }, '‹'),
+            h('button', { type: 'button', className: 'bh-btn', title: t('forward'), 'aria-label': t('forward'), onClick: () => navigate('goForward') }, '›'),
+            h('button', { type: 'button', className: 'bh-btn', title: t('reload'), 'aria-label': t('reload'), onClick: () => navigate('reload') }, '⟳'),
           ),
-          h('span', { className: 'bh-spacer' }),
-          h('button', {
-            type: 'button', className: 'bh-btn', onClick: () => void refresh(), disabled: busy,
-            'aria-label': t('refresh'),
-          }, t('refresh')),
-        ),
-
-        error !== '' ? h('p', { className: 'bh-err', role: 'alert' }, error) : null,
-
-        h('section', { className: 'bh-section' },
-          h('h2', { className: 'bh-section-title' }, t('accounts')),
-          h('div', { className: 'bh-tabs', role: 'tablist', 'aria-label': t('accounts') },
+          h('form', { className: 'bh-bar', style: { flex: '1 1 360px', padding: 0, border: 0, gap: 6 }, onSubmit: submitAddress },
+            h('input', {
+              className: 'bh-address', type: 'text', inputMode: 'url',
+              'aria-label': t('urlPlaceholder'), placeholder: t('urlPlaceholder'),
+              value: address, onChange: e => setAddress(e.target.value),
+            }),
+          ),
+          h('div', { className: 'bh-chips', role: 'tablist', 'aria-label': t('accounts') },
             profiles.map(profile => h('button', {
-              key: profile.id,
-              type: 'button',
-              className: 'bh-tab',
-              role: 'tab',
+              key: profile.id, type: 'button', className: 'bh-chip', role: 'tab',
               'aria-selected': profile.id === activeId ? 'true' : 'false',
-              onClick: () => void run({ action: 'activate', profileId: profile.id }),
-              disabled: busy,
+              onClick: () => switchProfile(profile.id),
             },
               h('span', { className: `bh-dot ${profile.running ? 'on' : ''}` }),
               profile.name,
             )),
-            h('button', {
-              type: 'button', className: 'bh-btn', disabled: busy,
-              onClick: () => void run({ action: 'add-profile' }),
-              'aria-label': t('addAccount'),
-            }, `+ ${t('addAccount')}`),
           ),
-          h('form', {
-            className: 'bh-bar',
-            onSubmit: (event) => { event.preventDefault(); openUrl(url) },
-          },
-            h('input', {
-              className: 'bh-input', type: 'url', inputMode: 'url',
-              placeholder: t('urlPlaceholder'), 'aria-label': t('urlPlaceholder'),
-              value: url, onChange: (event) => setUrl(event.target.value),
-            }),
-            h('button', {
-              type: 'submit', className: 'bh-btn bh-primary', disabled: busy || profiles.length === 0,
-            }, t('open')),
-            h('button', {
-              type: 'button', className: 'bh-btn', disabled: busy,
-              onClick: () => openInRight(url),
-            }, t('openRight')),
-          ),
-          activeProfile ? h('p', { className: 'bh-card-account' },
-            `${t('activeProfile')}: ${activeProfile.name} · ${t('profileDir')}: ${activeProfile.userDataDir}`,
-          ) : null,
+          h('button', {
+            type: 'button', className: 'bh-btn', 'aria-label': t('addAccount'), title: t('addAccount'),
+            onClick: () => void act({ action: 'add-profile' }).then(r => { if (r?.state && mounted.current) setState(r.state) }).catch(e => setError(String(e?.message ?? e))),
+          }, '+'),
+          h('button', {
+            type: 'button', className: 'bh-btn', 'aria-label': t('bookmarks'), title: t('bookmarks'),
+            'aria-expanded': menu === 'bookmarks' ? 'true' : 'false',
+            onClick: () => setMenu(menu === 'bookmarks' ? '' : 'bookmarks'),
+          }, '☆'),
+          h('button', {
+            type: 'button', className: 'bh-btn', 'aria-label': t('newWindow'), title: t('newWindow'),
+            onClick: () => void openExternal(),
+          }, '↗'),
         ),
 
-        h('section', { className: 'bh-section' },
-          h('h2', { className: 'bh-section-title' }, t('bookmarks')),
-          bookmarks.length === 0
-            ? h('div', { className: 'bh-empty' }, t('noBookmarks'))
-            : h('div', { className: 'bh-grid' }, bookmarks.map(bm => h('div', { className: 'bh-card', key: bm.id },
-              h('button', {
-                type: 'button', className: 'bh-del', 'aria-label': `${t('remove')} ${bm.title}`,
-                onClick: () => void run({ action: 'remove-bookmark', id: bm.id }), disabled: busy,
-              }, '×'),
-              h('button', {
-                type: 'button', className: 'bh-card-main',
-                onClick: () => openUrl(bm.url), disabled: busy,
+        h('div', { className: 'bh-wrap' },
+          h('div', { className: `bh-status ${loading ? 'on' : ''}` }),
+          h('div', { className: 'bh-viewport', ref: viewportRef }),
+          bridge === undefined
+            ? h('div', { className: 'bh-hint' },
+              h('h2', null, t('desktopOnlyTitle')),
+              h('p', null, t('desktopOnly')),
+            )
+            : null,
+
+          menu === 'bookmarks' ? h('div', { className: 'bh-menu', role: 'menu' },
+            h('button', { type: 'button', className: 'bh-menu-item', role: 'menuitem', onClick: () => void saveBookmark() },
+              h('span', null, '☆'), h('span', null, t('saveCurrent'))),
+            bookmarks.map(bm => h('button', {
+              key: bm.id, type: 'button', className: 'bh-menu-item', role: 'menuitem',
+              onClick: () => {
+                const webview = webviewRef.current
+                setMenu('')
+                if (bm.profileId !== activeId) switchProfile(bm.profileId, bm.url)
+                else if (webview !== null) loadInto(webview, bm.url)
               },
-                h('span', { className: 'bh-card-title' }, bm.title),
-                h('span', { className: 'bh-card-url' }, bm.url),
-              ),
-              h('span', { className: 'bh-card-account' }, accountLabel[bm.profileId] ?? bm.profileId),
-            ))),
-          h('form', {
-            className: 'bh-form',
-            onSubmit: (event) => {
-              event.preventDefault()
-              if (title.trim() === '' || !/^https?:\/\//i.test(url)) { setError(t('invalidUrl')); return }
-              void run({ action: 'add-bookmark', title: title.trim(), url, profileId: activeId }, () => {
-                setTitle(''); setUrl('')
-              })
             },
-          },
-            h('input', {
-              className: 'bh-input', style: { flex: '1 1 140px' }, type: 'text',
-              placeholder: t('bookmarkTitle'), 'aria-label': t('bookmarkTitle'),
-              value: title, onChange: (event) => setTitle(event.target.value),
-            }),
-            h('input', {
-              className: 'bh-input', style: { flex: '2 1 260px' }, type: 'url',
-              placeholder: t('urlPlaceholder'), 'aria-label': t('urlPlaceholder'),
-              value: url, onChange: (event) => setUrl(event.target.value),
-            }),
-            h('button', { type: 'submit', className: 'bh-btn', disabled: busy }, t('addBookmark')),
-          ),
-        ),
+              h('span', null, '🌐'),
+              h('span', null,
+                bm.title,
+                h('small', null, ` · ${bm.url}`),
+              ),
+            )),
+            bookmarks.length === 0 ? h('p', { style: { padding: '8px', fontSize: '12px', opacity: .7 } }, t('noBookmarks')) : null,
+          ) : null,
 
-        h('div', { className: 'bh-note' }, t('note')),
+          error !== '' ? h('div', { className: 'bh-toast', role: 'alert' }, error) : null,
+        ),
       )
     }
 
     return {
-      inject: ['slots', 'locale', 'layout'],
+      inject: ['slots', 'locale'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, {
           zh: {
             meta: {
               title: '浏览器中心',
-              description: '左侧栏浏览器中心：内置书签、按账号隔离的持久化浏览器环境，可登录 Google 并保持登录态。',
+              description: '左侧栏浏览器中心：整块主区域显示网页，内置书签与按账号隔离的独立环境。',
               detail: 'docs/DETAIL.md',
             },
             panel: '浏览器中心',
-            title: '浏览器中心',
-            subtitle: '书签与账号环境都保存在本机；每个账号有独立的 Chrome 用户目录，登录态不会丢失。',
             accounts: '账号环境',
             addAccount: '新建账号',
-            activeProfile: '当前账号',
-            profileDir: '用户目录',
-            refresh: '刷新',
-            open: '打开网址',
-            openRight: '在右侧栏打开',
-            rightUnavailable: '当前会话没有可用的右侧栏浏览器（需要安装浏览器插件）。',
-            urlPlaceholder: 'https://example.com',
-            bookmarks: '常用网站',
-            noBookmarks: '还没有书签。在下方添加一个，或让助手添加。',
-            bookmarkTitle: '书签名称',
-            addBookmark: '添加书签',
-            remove: '删除',
-            invalidUrl: '请输入以 http:// 或 https:// 开头的网址',
-            note: '网页在独立的 Chrome/Edge 窗口打开，不会占用你日常浏览器的登录与缓存。关闭窗口不会清除该账号的登录态；在上方切换账号即可使用另一套环境。',
+            bookmarks: '收藏',
+            saveCurrent: '收藏当前网页',
+            noBookmarks: '还没有书签，打开网页后点「收藏当前网页」。',
+            back: '后退', forward: '前进', reload: '刷新',
+            urlPlaceholder: '输入网址或搜索内容',
+            newWindow: '在系统 Chrome 中打开（持久登录）',
+            viewportLabel: '浏览器中心网页视图',
+            loadFailed: '加载失败：',
+            invalidUrl: '请输入有效的网址',
+            desktopOnly: '只有桌面端才能嵌入网页视图。请在桌面版 DSH 中打开浏览器中心。',
+            desktopOnlyTitle: '需要桌面版 DSH',
           },
           en: {
             meta: {
               title: 'Browser hub',
-              description: 'Left-nav browser hub with bookmarks and isolated persistent browser environments per account, including Google sign-in.',
+              description: 'Left-nav browser hub: the whole main area is the web page, with bookmarks and isolated per-account environments.',
               detail: 'docs/DETAIL.md',
             },
             panel: 'Browser hub',
-            title: 'Browser hub',
-            subtitle: 'Bookmarks and accounts stay on this machine. Each account owns a separate Chrome profile, so sign-in persists.',
             accounts: 'Accounts',
             addAccount: 'New account',
-            activeProfile: 'Active account',
-            profileDir: 'Profile directory',
-            refresh: 'Refresh',
-            open: 'Open URL',
-            openRight: 'Open in right bar',
-            rightUnavailable: 'No right-sidebar browser is available in this session (a browser plugin is required).',
-            urlPlaceholder: 'https://example.com',
-            bookmarks: 'Saved sites',
-            noBookmarks: 'No bookmarks yet. Add one below or ask the assistant.',
-            bookmarkTitle: 'Bookmark title',
-            addBookmark: 'Add bookmark',
-            remove: 'Remove',
-            invalidUrl: 'Enter a URL starting with http:// or https://',
-            note: 'Pages open in a separate Chrome/Edge window and never touch your everyday browser profile. Closing the window keeps each account’s sign-in; switch accounts above for another environment.',
+            bookmarks: 'Bookmarks',
+            saveCurrent: 'Save current page',
+            noBookmarks: 'No bookmarks yet. Open a page and choose “Save current page”.',
+            back: 'Back', forward: 'Forward', reload: 'Reload',
+            urlPlaceholder: 'Type a URL or search',
+            newWindow: 'Open in system Chrome (persistent sign-in)',
+            viewportLabel: 'Browser hub web view',
+            loadFailed: 'Load failed: ',
+            invalidUrl: 'Enter a valid URL',
+            desktopOnly: 'Embedded web views require the desktop build of DSH. Open Browser hub in the desktop app.',
+            desktopOnlyTitle: 'Desktop DSH required',
           },
         }), 'browser-hub: dictionaries')
 
@@ -322,7 +396,7 @@ window.__ModuleLoader__.load({
           name: 'main',
           key: PANEL_ID,
           locale: NS,
-        }, (props) => h(Panel, { ...props, t, ctx })))
+        }, props => h(Panel, { ...props, t, ctx })))
 
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist',
