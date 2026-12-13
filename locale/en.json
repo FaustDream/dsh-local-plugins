@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "Browser hub",
+    "description": "Left-nav browser hub: saved sites plus isolated, persistent browser environments per account. Keeps sign-in across restarts and lets you open sites without leaving DSH.",
+    "detail": "docs/DETAIL.md"
+  },
+  "panel": "Browser hub",
+  "title": "Browser hub",
+  "subtitle": "Bookmarks and accounts stay on this machine. Each account owns a separate Chrome profile, so sign-in persists.",
+  "accounts": "Accounts",
+  "addAccount": "New account",
+  "activeProfile": "Active account",
+  "profileDir": "Profile directory",
+  "refresh": "Refresh",
+  "open": "Open URL",
+  "urlPlaceholder": "https://example.com",
+  "bookmarks": "Saved sites",
+  "noBookmarks": "No bookmarks yet. Add one below or ask the assistant.",
+  "bookmarkTitle": "Bookmark title",
+  "addBookmark": "Add bookmark",
+  "remove": "Remove",
+  "invalidUrl": "Enter a URL starting with http:// or https://",
+  "note": "Pages open in a separate Chrome/Edge window and never touch your everyday browser profile. Closing the window keeps each account's sign-in; switch accounts above for another environment."
+}
