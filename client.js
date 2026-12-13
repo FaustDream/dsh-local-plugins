@@ -30,9 +30,16 @@ window.__ModuleLoader__.load({
     function normalize(raw) {
       const value = String(raw ?? '').trim()
       if (value === '') return ''
-      if (/^https?:\/\//i.test(value)) return value
-      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) return ''
-      return `https://${value}`
+      // Electron accepts about:blank, but not https://about:blank/ (ERR_INVALID_URL -300).
+      if (/^about:blank(?:#.*)?$/i.test(value)) return 'about:blank'
+      if (/^[a-z][a-z0-9+.-]*:/i.test(value) && !/^https?:\/\//i.test(value)) return ''
+      const candidate = /^https?:\/\//i.test(value) ? value : `https://${value}`
+      try {
+        const parsed = new URL(candidate)
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return ''
+        if (!parsed.hostname) return ''
+        return parsed.href
+      } catch { return '' }
     }
 
     function Icon({ size = 18 }) {
@@ -122,10 +129,16 @@ window.__ModuleLoader__.load({
       const go = useCallback((webview, rawUrl) => {
         const url = normalize(rawUrl)
         if (!url) { setError(t('invalidUrl')); return }
+        setMenu(false)
+        // Guest starts life at about:blank; loading it again throws ERR_INVALID_URL (-300) in Electron.
+        if (url === 'about:blank') {
+          urlRef.current = ''
+          setAddress('')
+          return
+        }
         urlRef.current = url
         setAddress(url)
         try { localStorage.setItem(LAST_URL_KEY, url) } catch {}
-        setMenu(false)
         void webview.loadURL(url).catch(e => setError(String(e?.message ?? e)))
       }, [t])
 
@@ -160,12 +173,12 @@ window.__ModuleLoader__.load({
         webview.addEventListener('did-navigate', () => {
           if (webviewRef.current !== webview) return
           const url = webview.getURL?.() ?? ''
-          if (url) { urlRef.current = url; setAddress(url); try { localStorage.setItem(LAST_URL_KEY, url) } catch {} }
+          if (url && !/^about:blank/i.test(url)) { urlRef.current = url; setAddress(url); try { localStorage.setItem(LAST_URL_KEY, url) } catch {} }
         })
         webview.addEventListener('did-navigate-in-page', event => {
           if (webviewRef.current !== webview || event?.isMainFrame !== true) return
           const url = webview.getURL?.() ?? ''
-          if (url) { urlRef.current = url; setAddress(url) }
+          if (url && !/^about:blank/i.test(url)) { urlRef.current = url; setAddress(url) }
         })
         webview.addEventListener('did-fail-load', event => {
           if (webviewRef.current !== webview || event?.isMainFrame !== true || event?.errorCode === -3) return
