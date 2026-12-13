@@ -94,6 +94,7 @@ window.__ModuleLoader__.load({
 
       const hostRef = useRef(null)
       const webviewRef = useRef(null)
+      const guestObserverRef = useRef(null)
       const leaseRef = useRef(null)
       const urlRef = useRef('')
       const startedRef = useRef(false)
@@ -124,6 +125,8 @@ window.__ModuleLoader__.load({
       }, [error])
 
       const releaseGuest = useCallback(() => {
+        guestObserverRef.current?.disconnect()
+        guestObserverRef.current = null
         const webview = webviewRef.current
         webviewRef.current = null
         if (webview) { try { webview.remove() } catch {} }
@@ -170,12 +173,27 @@ window.__ModuleLoader__.load({
         webview.setAttribute('allowpopups', '')
         webview.setAttribute('useragent', CHROME_UA)
         webview.setAttribute('aria-label', t('viewportLabel'))
+        // The native guest takes its bounds from the webview box when attached.
+        // Give it explicit pixel dimensions and keep them in sync with the panel.
+        const sizeGuest = () => {
+          const rect = host.getBoundingClientRect()
+          if (rect.width > 0 && rect.height > 0) {
+            webview.style.width = `${rect.width}px`
+            webview.style.height = `${rect.height}px`
+          }
+        }
+        sizeGuest()
+        const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(sizeGuest) : null
+        observer?.observe(host)
+        guestObserverRef.current = observer
         let first = true
         // Host attaches the guest in its own dom-ready handler and closes it if the
         // URL already changed. Navigate only after that handler has run.
         const loadInitial = () => {
           if (webviewRef.current !== webview || !first || urlRef.current) return
           try { webview.setUserAgent?.(CHROME_UA) } catch {}
+          sizeGuest()
+          requestAnimationFrame(sizeGuest)
           first = false
           const target = pendingUrlRef.current || rawUrl
           pendingUrlRef.current = ''
