@@ -71,6 +71,14 @@ for (const bookmark of afterWrites.state.bookmarks.filter(b => b.url.includes('/
 const afterCleanup = await getState()
 check('cleanup removed test bookmarks', !afterCleanup.state.bookmarks.some(b => b.url.includes('/concurrency/')))
 
+// Homepage setting
+const [badHomeStatus] = await post({ action: 'set-homepage', url: 'javascript:alert(1)' })
+check('reject non-http homepage — 400', badHomeStatus === 400, String(badHomeStatus))
+const [homeStatus, homeBody] = await post({ action: 'set-homepage', url: 'https://example.com/' })
+check('set homepage', homeStatus === 200 && homeBody?.state?.homepage === 'https://example.com/', JSON.stringify(homeBody?.state?.homepage))
+const [resetStatus, resetBody] = await post({ action: 'reset-homepage' })
+check('reset homepage to Google', resetStatus === 200 && resetBody?.state?.homepage === 'https://www.google.com/', JSON.stringify(resetBody?.state?.homepage))
+
 // Latency
 const reads = []
 for (let i = 0; i < 30; i += 1) {
