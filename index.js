@@ -27,7 +27,9 @@ const DEFAULT_PORT = 9400
 const MAX_BODY_BYTES = 64 * 1024
 
 function dshHome() {
-  return process.env.DSH_HOME || homedir()
+  // DSH passes DSH_HOME to profile-launched shells. The Host process itself may
+  // not carry it, so fall back to the standard ~/.dsh location, not ~ itself.
+  return process.env.DSH_HOME || path.join(homedir(), '.dsh')
 }
 
 function rootDir() {

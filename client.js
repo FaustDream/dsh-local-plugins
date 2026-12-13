@@ -135,6 +135,24 @@ window.__ModuleLoader__.load({
         void run({ action: 'open', url: target, profileId: activeId }, () => setUrl(''))
       }
 
+      const openInRight = (target) => {
+        if (!/^https?:\/\//i.test(target)) {
+          setError(t('invalidUrl'))
+          return
+        }
+        const sidebar = typeof ctx.get === 'function' ? ctx.get('sidebarRight') : ctx.sidebarRight
+        if (typeof sidebar?.openTab !== 'function') {
+          setError(t('rightUnavailable'))
+          return
+        }
+        try {
+          sidebar.openTab('browser', { params: { url: target } })
+          setError('')
+        } catch (e) {
+          setError(String(e?.message ?? e))
+        }
+      }
+
       return h('div', { className: 'bh-panel' },
         h('style', null, styles),
         h('div', { className: 'bh-head' },
@@ -184,6 +202,10 @@ window.__ModuleLoader__.load({
             h('button', {
               type: 'submit', className: 'bh-btn bh-primary', disabled: busy || profiles.length === 0,
             }, t('open')),
+            h('button', {
+              type: 'button', className: 'bh-btn', disabled: busy,
+              onClick: () => openInRight(url),
+            }, t('openRight')),
           ),
           activeProfile ? h('p', { className: 'bh-card-account' },
             `${t('activeProfile')}: ${activeProfile.name} · ${t('profileDir')}: ${activeProfile.userDataDir}`,
@@ -255,6 +277,8 @@ window.__ModuleLoader__.load({
             profileDir: '用户目录',
             refresh: '刷新',
             open: '打开网址',
+            openRight: '在右侧栏打开',
+            rightUnavailable: '当前会话没有可用的右侧栏浏览器（需要安装浏览器插件）。',
             urlPlaceholder: 'https://example.com',
             bookmarks: '常用网站',
             noBookmarks: '还没有书签。在下方添加一个，或让助手添加。',
@@ -279,6 +303,8 @@ window.__ModuleLoader__.load({
             profileDir: 'Profile directory',
             refresh: 'Refresh',
             open: 'Open URL',
+            openRight: 'Open in right bar',
+            rightUnavailable: 'No right-sidebar browser is available in this session (a browser plugin is required).',
             urlPlaceholder: 'https://example.com',
             bookmarks: 'Saved sites',
             noBookmarks: 'No bookmarks yet. Add one below or ask the assistant.',

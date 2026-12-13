@@ -13,6 +13,8 @@
   "profileDir": "用户目录",
   "refresh": "刷新",
   "open": "打开网址",
+  "openRight": "在右侧栏打开",
+  "rightUnavailable": "当前会话没有可用的右侧栏浏览器（需要安装浏览器插件）。",
   "urlPlaceholder": "https://example.com",
   "bookmarks": "常用网站",
   "noBookmarks": "还没有书签。在下方添加一个，或让助手添加。",

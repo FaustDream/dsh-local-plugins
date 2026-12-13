@@ -13,6 +13,8 @@
   "profileDir": "Profile directory",
   "refresh": "Refresh",
   "open": "Open URL",
+  "openRight": "Open in right bar",
+  "rightUnavailable": "No right-sidebar browser is available in this session (a browser plugin is required).",
   "urlPlaceholder": "https://example.com",
   "bookmarks": "Saved sites",
   "noBookmarks": "No bookmarks yet. Add one below or ask the assistant.",
