@@ -1,37 +1,54 @@
 # dsh-browser-hub
 
-定制版 DSH 浏览器插件：**从左侧栏点击进入，整个主区域（左侧栏以外）都是网页**，像插件中心一样占满主界面，不再只显示右侧栏那一小块，也不是独立浏览器窗口。
+左侧栏的浏览器中心：点开后，除左侧栏以外的整块主区域就是一个网页，不用切到系统浏览器。
+为「只是简单看网页」而做，工具栏只有前进/后退/刷新、地址栏、收藏。
 
-## 功能
+## 用法
 
-- **左侧入口，整块主区域是网页**：点击左侧导航栏的“浏览器中心”，`main` 面板铺满左侧栏以外的全部区域；面板内嵌一个真实的 Chromium webview，占满除顶部一细条工具栏外的所有空间。
-- **真实 Chrome 内核**：网页由 DSH 桌面宿主批准的浏览器 guest 承载（`window.dshDesktop.browser.acquire` + `<webview>`），是可交互的真网页，不是 sandbox iframe。
-- **收藏 / 保存网站**：顶部 ☆ 按钮展开收藏夹，可“收藏当前网页”，点击任一条直接跳转；书签写在宿主状态文件里，重启保留。默认带知乎、小黑盒、X。
-- **多账号 / 多环境**：顶部账号胶囊切换账号，每个账号用不同的 `workspace` key 向宿主申请**独立存储分区**，登录态、cookie 相互隔离；可新建账号。
-- **保持登录态**：网页在宿主批准的分区里保存 cookie；同一账号的分区键稳定，重开面板仍保持登录。
-- **系统 Chrome 兜底**：顶部 ↗ 按钮把当前网址在系统 Chrome / Edge 中打开（独立用户目录，长期持久化），适合需要跨 DSH 重启长期保留的场景。
+1. 左侧栏点「浏览器中心」。
+2. 地址栏输入网址回车；或点 ☆ 里的收藏直接跳转。
+3. ☆ 里还能：收藏当前网页、删除收藏、切换账号、新建账号。
 
-## 工作原理
+## 能力
 
-- **宿主半 `index.js`**：维护 `state.json`（账号、书签、配置），注册 `webServer` 路由供面板读写；并可为每个账号启动带独立 `--user-data-dir` 的系统 Chrome（↗ 用）。
-- **客户端半 `client.js`**：
-  - `ctx.slots.inject('sidebar.panellist', ...)` 注册左侧导航行；
-  - `ctx.slots.inject('main', ...)` 注册占满主区域的面板；
-  - 面板挂载时通过桌面桥 `browser.acquire('browser-hub:profile:<账号id>')` 拿到 `{lease, partition}`，创建 `<webview partition=… src=about:blank#<lease> name=<lease>>` 并 append 到视口容器；宿主校验通过后加载网页。
-  - 切账号 → 释放旧 lease、按新 workspace 重新 acquire，得到隔离的新分区。
+- **整块主区域显示网页**：网页用桌面宿主批准的浏览器 guest 承载（不是 sandbox iframe），可交互、可登录。
+- **收藏**：存在本机状态文件里，可增删，默认带知乎、小黑盒、X。
+- **多账号**：每个账号一个独立的浏览器存储分区，登录态互不影响；可继续新建。
+- **持久登录的备选路径**：☆ → 「在系统 Chrome 打开」，用独立 `--user-data-dir` 启动本机 Chrome，登录跨 DSH 重启保留。
+
+## 登录态能保留到哪一步
+
+| 场景 | 登录态 |
+|---|---|
+| 在同一网页里跳转、切账号再切回 | 保留 |
+| 切到别的左侧栏面板再回来 | 保留（同一 DSH 运行期内分区不变） |
+| 重启 DSH 后回到内嵌网页 | **不保留** |
+| 用「在系统 Chrome 打开」 | 保留，跨重启 |
+
+内嵌网页的存储分区由桌面宿主分配，进程内有效、不落盘；宿主没有给插件暴露指定 `persist:` 分区的接口，
+所以「重启后仍登录」只能走系统 Chrome 那条路径。这是宿主限制，不是本插件可以绕过的。
+
+## 测试
+
+```bash
+node tests/client.mjs          # 注册、i18n 键、渲染结构，无需浏览器
+node tests/routes.mjs          # 路由校验、并发写入、延迟
+```
+
+最近一次结果：client 14/14 通过；routes 11/11 通过，`state` 读取 p50 ≈ 0.5 ms，
+写入 p50 ≈ 4 ms，20 个并发写入 20/20 落盘。
 
 ## 存储位置
 
-- 状态文件：`<DSH_HOME>/dsh-browser-hub/state.json`（账号、书签、端口）。本机为 `C:\Users\Lynn\.dsh\dsh-browser-hub\state.json`。
-- 系统 Chrome 用户目录（↗ 用）：`<DSH_HOME>/browser-hub/profiles/<账号id>/`。
-- 内嵌 webview 的 cookie 位于宿主批准的 browser guest 分区，由 DSH 管理。
+- 状态文件：`<DSH_HOME>/dsh-browser-hub/state.json`（本机 `C:\Users\Lynn\.dsh\dsh-browser-hub\state.json`）
+- 系统 Chrome 的账号目录：`<DSH_HOME>/dsh-browser-hub/profiles/<账号id>/`
 
-## 限制
+## 实现
 
-- 内嵌网页依赖**桌面版 DSH**（Electron 宿主暴露 `window.dshDesktop.browser`）。Web 端访问 DSH 时会显示提示，不渲染网页；可用 ↗ 在系统浏览器打开。
-- 账号隔离粒度是“每个账号一个浏览器 guest 分区”，同一账号的多个页面共享登录态。
-- 这个文件不是官方插件，修改 DSH 本体或其他插件功能不在范围内。
+- **宿主半 `index.js`**：状态读写（读改写都在写队列里，避免并发覆盖）、`/state` `/action` `/diagnostic` 三个路由、
+  隔离 Chrome 进程的启动与关闭。不注册任何工具，避免每轮多带 schema。
+- **客户端半 `client.js`**：往 `sidebar.panellist` 注册左侧栏入口、往 `main` 注册同 id 的主面板；
+  用 `webview` + 宿主 `acquire/release` 租约承载网页。
+- 不修改 DSH 本体，也不改其他插件。
 
-## 安装 / 更新
-
-源码在工作区 `D:\DSH插件\dsh-browser-hub`，通过 `link:` 装进 desktop profile，改动会被 HMR 加载；远程私有仓库 https://github.com/FaustDream/dsh-browser-hub 。
+MIT License.
