@@ -169,14 +169,17 @@ window.__ModuleLoader__.load({
         webview.setAttribute('allowpopups', '')
         webview.setAttribute('aria-label', t('viewportLabel'))
         let first = true
+        // Host attaches the guest in its own dom-ready handler and closes it if the
+        // URL already changed. Navigate only after that handler has run.
         webview.addEventListener('dom-ready', () => {
-          if (webviewRef.current !== webview) return
-          if (first) {
+          if (webviewRef.current !== webview || !first) return
+          setTimeout(() => {
+            if (webviewRef.current !== webview || !first) return
             first = false
             const target = pendingUrlRef.current || rawUrl
             pendingUrlRef.current = ''
             go(webview, target)
-          }
+          }, 150)
         })
         webview.addEventListener('did-navigate', () => {
           if (webviewRef.current !== webview) return
@@ -204,9 +207,7 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (!state || !bridge || startedRef.current || !activeId) return
         startedRef.current = true
-        let first = ''
-        try { first = localStorage.getItem(LAST_URL_KEY) || '' } catch {}
-        void mountGuest(activeId, first || homepageOf(state))
+        void mountGuest(activeId, homepageOf(state))
       }, [state, bridge, activeId, mountGuest])
 
       const switchProfile = (profileId, nextUrl) => {
