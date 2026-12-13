@@ -324,21 +324,23 @@ html[data-crb-off] [data-composer-card] .crb-bead {
   display: none;
 }
 
-/* 用户开启"减弱动态效果"时停用全部动画，保留静态描边与静态光晕。 */
+/* 用户显式选用本插件就是为了"流动"，因此"减少动态效果"不再关掉核心流动，
+   否则只剩一圈左右固定的死色。此模式下仅放慢光点、去掉呼吸/脉冲等附加动效。 */
 @media (prefers-reduced-motion: reduce) {
-  [data-composer-card]::before {
-    animation: none;
+  [data-composer-card] {
+    --dsh-crb-period: 7s;
+    --dsh-crb-bead-a-period: 3.4s;
+    --dsh-crb-bead-b-period: 5s;
   }
 
-  [data-composer-card] .crb-conic,
+  [data-composer-card] .crb-bead--b {
+    opacity: 0.4;
+  }
+
+  /* 只停附加动效；.crb-conic 与 .crb-bead 保持流动。 */
   [data-composer-card] .crb-ring,
   [data-composer-card] .crb-glow {
     animation: none !important;
-  }
-
-  /* 静态描边保留，但不留突兀的白色光点。 */
-  [data-composer-card] .crb-bead {
-    display: none !important;
   }
 }
 `
