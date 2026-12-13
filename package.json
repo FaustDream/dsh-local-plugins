@@ -1,7 +1,7 @@
 {
   "name": "dsh-browser-hub",
-  "version": "0.1.0",
-  "description": "Custom DeepSeek Harness plugin: left-nav browser hub with bookmarks, isolated persistent profiles and multi-account environments.",
+  "version": "0.2.0",
+  "description": "Left-nav browser hub: the whole area right of the sidebar is a web page. Minimal toolbar (back/forward/reload, address, bookmarks), per-account isolated browser storage.",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -27,7 +27,8 @@
     "locale/*.json",
     "docs",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "tests"
   ],
   "dsh": {
     "bundle": {
@@ -48,5 +49,10 @@
   "engines": {
     "node": ">=22.0.0",
     "dsh": ">=0.2.2-rc.1"
+  },
+  "scripts": {
+    "test:client": "node tests/client.mjs",
+    "test:routes": "node tests/routes.mjs",
+    "test": "node tests/client.mjs && node tests/routes.mjs"
   }
 }
