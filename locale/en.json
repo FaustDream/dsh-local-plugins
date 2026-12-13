@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Move session across workspaces",
+    "description": "Move cold sessions between workspaces or into virtual group folders, rewriting the durable session header, log location and workspace membership.",
+    "detail": "docs/DETAIL.md"
+  }
+}
