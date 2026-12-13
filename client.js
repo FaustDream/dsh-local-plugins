@@ -171,16 +171,15 @@ window.__ModuleLoader__.load({
         let first = true
         // Host attaches the guest in its own dom-ready handler and closes it if the
         // URL already changed. Navigate only after that handler has run.
-        webview.addEventListener('dom-ready', () => {
-          if (webviewRef.current !== webview || !first) return
-          setTimeout(() => {
-            if (webviewRef.current !== webview || !first) return
-            first = false
-            const target = pendingUrlRef.current || rawUrl
-            pendingUrlRef.current = ''
-            go(webview, target)
-          }, 150)
-        })
+        const loadInitial = () => {
+          if (webviewRef.current !== webview || !first || urlRef.current) return
+          first = false
+          const target = pendingUrlRef.current || rawUrl
+          pendingUrlRef.current = ''
+          go(webview, target)
+        }
+        webview.addEventListener('dom-ready', () => setTimeout(loadInitial, 150))
+        setTimeout(loadInitial, 900)
         webview.addEventListener('did-navigate', () => {
           if (webviewRef.current !== webview) return
           const url = webview.getURL?.() ?? ''
