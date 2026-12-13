@@ -62,7 +62,7 @@ window.__ModuleLoader__.load({
     }
 
     const styles = `
-      .bh-shell{box-sizing:border-box;display:flex;flex-direction:column;width:100%;height:100%;min-height:0;overflow:hidden;color:var(--dsw-alias-label-primary,#e6e9ef);background:var(--dsw-alias-bg-body,transparent);font-family:inherit}
+      .bh-shell{box-sizing:border-box;display:flex;flex-direction:column;position:fixed;left:0;top:0;width:100%;height:100%;min-height:0;overflow:hidden;color:var(--dsw-alias-label-primary,#e6e9ef);background:var(--dsw-alias-bg-body,transparent);font-family:inherit}
       .bh-shell *{box-sizing:border-box}
       .bh-bar{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding:6px 10px;border-bottom:1px solid var(--dsw-alias-border-subtle,rgba(255,255,255,.1))}
       .bh-btn{appearance:none;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:16px;min-width:28px;height:28px;padding:0 6px;cursor:pointer;line-height:1}
@@ -93,6 +93,8 @@ window.__ModuleLoader__.load({
       const [bridge, setBridge] = useState(null)
 
       const hostRef = useRef(null)
+      const shellRef = useRef(null)
+      const boundsRef = useRef(null)
       const webviewRef = useRef(null)
       const guestObserverRef = useRef(null)
       const leaseRef = useRef(null)
@@ -127,6 +129,8 @@ window.__ModuleLoader__.load({
       const releaseGuest = useCallback(() => {
         guestObserverRef.current?.disconnect()
         guestObserverRef.current = null
+      if (boundsRef.current) window.removeEventListener('resize', boundsRef.current)
+      boundsRef.current = null
         const webview = webviewRef.current
         webviewRef.current = null
         if (webview) { try { webview.remove() } catch {} }
@@ -175,25 +179,37 @@ window.__ModuleLoader__.load({
         webview.setAttribute('aria-label', t('viewportLabel'))
         // The native guest takes its bounds from the webview box when attached.
         // Give it explicit pixel dimensions and keep them in sync with the panel.
-        const sizeGuest = () => {
-          const rect = host.getBoundingClientRect()
+        const syncBounds = () => {
+          const panel = host.closest('[data-global-panel]')
+          const rect = panel?.getBoundingClientRect?.() ?? host.getBoundingClientRect()
           if (rect.width > 0 && rect.height > 0) {
+            const shell = shellRef.current
+            if (shell) {
+              shell.style.left = `${rect.left}px`
+              shell.style.top = `${rect.top}px`
+              shell.style.width = `${rect.width}px`
+              shell.style.height = `${rect.height}px`
+            }
             webview.style.width = `${rect.width}px`
-            webview.style.height = `${rect.height}px`
+            webview.style.height = `${Math.max(0, rect.height - 40)}px`
           }
         }
-        sizeGuest()
-        const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(sizeGuest) : null
-        observer?.observe(host)
+        boundsRef.current = syncBounds
+        syncBounds()
+        requestAnimationFrame(syncBounds)
+        setTimeout(syncBounds, 80)
+        const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(syncBounds) : null
+        observer?.observe(host.closest('[data-global-panel]') ?? host)
         guestObserverRef.current = observer
+        window.addEventListener('resize', syncBounds)
         let first = true
         // Host attaches the guest in its own dom-ready handler and closes it if the
         // URL already changed. Navigate only after that handler has run.
         const loadInitial = () => {
           if (webviewRef.current !== webview || !first || urlRef.current) return
           try { webview.setUserAgent?.(CHROME_UA) } catch {}
-          sizeGuest()
-          requestAnimationFrame(sizeGuest)
+          syncBounds()
+          requestAnimationFrame(syncBounds)
           first = false
           const target = pendingUrlRef.current || rawUrl
           pendingUrlRef.current = ''
@@ -307,7 +323,7 @@ window.__ModuleLoader__.load({
           .catch(e => setError(String(e?.message ?? e)))
       }
 
-      return h('div', { className: 'bh-shell' },
+      return h('div', { className: 'bh-shell', ref: shellRef },
         h('style', null, styles),
         h('div', { className: 'bh-bar' },
           h('button', { type: 'button', className: 'bh-btn', title: t('back'), 'aria-label': t('back'), onClick: () => command('goBack') }, '‹'),
