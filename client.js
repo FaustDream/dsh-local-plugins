@@ -6,6 +6,7 @@ window.__ModuleLoader__.load({
     const { useCallback, useEffect, useRef, useState } = React
 
     const NS = 'browser-hub'
+    const CHROME_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
     const PANEL_ID = 'browser-hub'
     const LAST_URL_KEY = 'browser-hub:last-url'
 
@@ -167,12 +168,14 @@ window.__ModuleLoader__.load({
         webview.setAttribute('partition', reservation.partition)
         webview.setAttribute('src', `about:blank#${reservation.lease}`)
         webview.setAttribute('allowpopups', '')
+        webview.setAttribute('useragent', CHROME_UA)
         webview.setAttribute('aria-label', t('viewportLabel'))
         let first = true
         // Host attaches the guest in its own dom-ready handler and closes it if the
         // URL already changed. Navigate only after that handler has run.
         const loadInitial = () => {
           if (webviewRef.current !== webview || !first || urlRef.current) return
+          try { webview.setUserAgent?.(CHROME_UA) } catch {}
           first = false
           const target = pendingUrlRef.current || rawUrl
           pendingUrlRef.current = ''
