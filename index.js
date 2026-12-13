@@ -253,7 +253,11 @@ export function apply(ctx, config = {}) {
       }
       const sourceDir = path.dirname(sourceFile)
       const root = path.dirname(path.dirname(sourceDir))
-      if (!samePath(path.basename(path.dirname(sourceFile)), projectKey(fromCwd))) {
+      const projectDirCandidates = [
+        path.basename(path.dirname(sourceFile)),
+        path.basename(path.dirname(sourceDir)),
+      ]
+      if (!projectDirCandidates.some((candidate) => samePath(candidate, projectKey(fromCwd)))) {
         throw new Error('会话日志目录与记录的工作目录不匹配，拒绝移动以避免写错位置')
       }
       const destDir = path.join(root, projectKey(destination.path), path.basename(sourceDir))
