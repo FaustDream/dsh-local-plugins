@@ -82,5 +82,9 @@ try {
   check('panel renders', false, String(error?.message ?? error))
 }
 
+check('guest gets explicit pixel sizing', source.includes('sizeGuest') && source.includes('getBoundingClientRect'))
+check('guest resize is observed', source.includes('ResizeObserver'))
+check('observer is disconnected on release', source.includes('guestObserverRef.current?.disconnect()'))
+
 console.log(results.join('\n'))
 process.exitCode = results.some(r => r.startsWith('FAIL')) ? 1 : 0
