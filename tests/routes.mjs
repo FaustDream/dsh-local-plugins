@@ -5,7 +5,17 @@
  *
  * Defaults to the local Web host. Requires the plugin to be enabled.
  */
-const base = (process.argv[2] ?? 'http://127.0.0.1:1444') + '/dsh-browser-hub'
+const probe = async port => {
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/dsh-browser-hub/state`, { signal: AbortSignal.timeout(800) })
+    return r.ok
+  } catch { return false }
+}
+let origin = process.argv[2] ?? process.env.DSH_BASE
+if (!origin) {
+  for (const port of [6336, 1444]) { if (await probe(port)) { origin = `http://127.0.0.1:${port}`; break } }
+}
+const base = (origin ?? 'http://127.0.0.1:6336') + '/dsh-browser-hub'
 
 const post = async payload => {
   const response = await fetch(`${base}/action`, {
