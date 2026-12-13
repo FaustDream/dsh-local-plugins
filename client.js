@@ -184,14 +184,17 @@ window.__ModuleLoader__.load({
           const rect = panel?.getBoundingClientRect?.() ?? host.getBoundingClientRect()
           if (rect.width > 0 && rect.height > 0) {
             const shell = shellRef.current
+            // The global main-panel node measures only its own content (~150px),
+            // not the free space below it. Fill from its top edge to the viewport bottom.
+            const height = Math.max(0, window.innerHeight - rect.top)
             if (shell) {
               shell.style.left = `${rect.left}px`
               shell.style.top = `${rect.top}px`
               shell.style.width = `${rect.width}px`
-              shell.style.height = `${rect.height}px`
+              shell.style.height = `${height}px`
             }
             webview.style.width = `${rect.width}px`
-            webview.style.height = `${Math.max(0, rect.height - 40)}px`
+            webview.style.height = `${Math.max(0, height - 40)}px`
           }
         }
         boundsRef.current = syncBounds
