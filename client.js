@@ -3,9 +3,317 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const { useEffect, useMemo, useState } = React
+    const { useEffect, useMemo, useRef, useState, useSyncExternalStore } = React
 
     const NS = 'session-workspace-move'
+    const MOVE_MIME = 'application/x-dsh-session-move'
+
+    let overlayState = { hover: null, confirm: null, toast: null }
+    const overlayListeners = new Set()
+    function subscribeOverlay(listener) {
+      overlayListeners.add(listener)
+      return () => overlayListeners.delete(listener)
+    }
+    function getOverlay() { return overlayState }
+    function publishOverlay(patch) {
+      overlayState = { ...overlayState, ...patch }
+      for (const listener of overlayListeners) listener()
+    }
+
+    let activeDrag = null
+
+    function executeCommand(ctx, sessionId, line) {
+      if (!sessionId) throw new Error('缺少执行会话')
+      return ctx.remote.commands.execute(sessionId, line, []).then((result) => {
+        if (!result.ok) throw new Error(`${result.error?.message ?? '命令失败'} (${result.error?.code ?? ''})`)
+        return parseCommandValue(result.value)
+      })
+    }
+
+    function workspaceTargetAt(clientX, clientY) {
+      const element = document.elementFromPoint(clientX, clientY)
+      const row = element?.closest?.('[data-row-key^="workspace:"]')
+      if (!row) return null
+      const key = row.getAttribute('data-row-key').slice('workspace:'.length)
+      const rect = row.getBoundingClientRect()
+      const label = row.textContent?.trim().replace(/\s+/g, ' ').slice(0, 80) || key
+      return {
+        key,
+        ungrouped: key === '',
+        title: label,
+        rect: { top: rect.top, left: rect.left, width: rect.width, height: rect.height },
+      }
+    }
+
+    function endDrag() {
+      if (activeDrag === null) return
+      document.removeEventListener('dragover', activeDrag.onDragOver)
+      document.removeEventListener('drop', activeDrag.onDrop)
+      document.removeEventListener('dragend', activeDrag.onDragEnd)
+      activeDrag = null
+      publishOverlay({ hover: null })
+    }
+
+    async function loadWorkspaceTitle(drag) {
+      try {
+        const data = await executeCommand(drag.ctx, drag.executorId, '/session-move list')
+        const workspace = (data?.workspaces ?? []).find((item) => String(item.id) === drag.targetKey)
+        const current = getOverlay().confirm
+        if (workspace !== undefined && current !== null && current.sessionId === drag.sessionId) {
+          publishOverlay({ confirm: { ...current, targetTitle: workspace.title } })
+        }
+      } catch {
+        // The key remains a readable fallback title.
+      }
+    }
+
+    function beginDrag(sessionId, ctx, t, executorId) {
+      endDrag()
+      const drag = { sessionId, ctx, t, executorId, targetKey: null, onDragOver: null, onDrop: null, onDragEnd: null }
+      drag.onDragOver = (event) => {
+        if (activeDrag !== drag) return
+        const target = workspaceTargetAt(event.clientX, event.clientY)
+        if (target === null) {
+          publishOverlay({ hover: null })
+          return
+        }
+        event.preventDefault()
+        if (event.dataTransfer !== null) event.dataTransfer.dropEffect = 'move'
+        publishOverlay({ hover: target })
+      }
+      drag.onDrop = (event) => {
+        if (activeDrag !== drag) return
+        const target = workspaceTargetAt(event.clientX, event.clientY)
+        if (target === null) return
+        event.preventDefault()
+        if (target.ungrouped) {
+          publishOverlay({ hover: null, toast: { kind: 'error', text: t('ungroupedRefused') } })
+          endDrag()
+          return
+        }
+        drag.targetKey = target.key
+        publishOverlay({
+          hover: null,
+          confirm: {
+            sessionId,
+            executorId,
+            targetKey: target.key,
+            targetTitle: target.title,
+            ctx,
+            t,
+            busy: false,
+          },
+        })
+        void loadWorkspaceTitle(drag)
+        endDrag()
+      }
+      drag.onDragEnd = () => { endDrag() }
+      activeDrag = drag
+      document.addEventListener('dragover', drag.onDragOver)
+      document.addEventListener('drop', drag.onDrop)
+      document.addEventListener('dragend', drag.onDragEnd)
+    }
+
+    async function confirmMove() {
+      const request = getOverlay().confirm
+      if (request === null || request.busy) return
+      publishOverlay({ confirm: { ...request, busy: true } })
+      try {
+        const payload = JSON.stringify({
+          action: 'move',
+          sessionId: request.sessionId,
+          target: request.targetKey,
+        })
+        const result = await executeCommand(request.ctx, request.executorId, `/session-move ${payload}`)
+        publishOverlay({
+          confirm: null,
+          toast: {
+            kind: 'ok',
+            text: result.changed === false
+              ? request.t('alreadyThere')
+              : `${request.t('moved')}：${request.targetTitle}`,
+          },
+        })
+      } catch (error) {
+        publishOverlay({
+          confirm: null,
+          toast: { kind: 'error', text: error instanceof Error ? error.message : String(error) },
+        })
+      }
+    }
+
+    function DragHandle(props) {
+      const { sessionId, t, ctx } = props
+      const sessionState = typeof props.useSessions === 'function'
+        ? props.useSessions((state) => state)
+        : null
+      const liveIds = sessionState?.ids ?? []
+      const byId = sessionState?.byId ?? {}
+      const executorId = liveIds.find((id) => (byId[id]?.retainedBy?.mainView ?? 0) > 0)
+        ?? liveIds[0]
+        ?? sessionId
+      const isLive = (byId[sessionId]?.retainedBy?.mainView ?? 0) > 0
+      useEffect(() => () => endDrag(), [])
+      if (isLive) return null
+      return h('button', {
+        type: 'button',
+        draggable: true,
+        tabIndex: -1,
+        title: t('dragHint'),
+        'aria-label': t('dragHint'),
+        style: {
+          border: '1px solid var(--dsw-alias-border)',
+          borderRadius: 6,
+          background: 'transparent',
+          color: 'var(--dsw-alias-text-muted)',
+          cursor: 'grab',
+          font: 'inherit',
+          lineHeight: 1,
+          padding: '2px 5px',
+        },
+        onClick: (event) => event.stopPropagation(),
+        onDragStart: (event) => {
+          event.stopPropagation()
+          event.dataTransfer.effectAllowed = 'move'
+          event.dataTransfer.setData(MOVE_MIME, sessionId)
+          event.dataTransfer.setData('text/plain', sessionId)
+          beginDrag(sessionId, ctx, t, executorId)
+        },
+        onDragEnd: (event) => {
+          event.stopPropagation()
+          endDrag()
+        },
+      }, '⠿')
+    }
+
+    function ConfirmOverlay(props) {
+      const { t } = props
+      const state = useSyncExternalStore(subscribeOverlay, getOverlay)
+      useEffect(() => {
+        if (state.toast === null) return undefined
+        const timer = setTimeout(() => publishOverlay({ toast: null }), 4200)
+        return () => clearTimeout(timer)
+      }, [state.toast])
+      const hover = state.hover
+      const confirm = state.confirm
+      const toast = state.toast
+      const confirmOpen = confirm !== null
+      const dialogRef = useRef(null)
+      useEffect(() => {
+        if (!confirmOpen) return undefined
+        const previous = document.activeElement
+        dialogRef.current?.focus()
+        return () => { if (previous instanceof HTMLElement) previous.focus() }
+      }, [confirmOpen])
+      return h(React.Fragment, null, [
+        hover ? h('div', {
+          key: 'hover',
+          'aria-hidden': 'true',
+          style: {
+            position: 'fixed',
+            top: hover.rect.top,
+            left: hover.rect.left,
+            width: hover.rect.width,
+            height: hover.rect.height,
+            zIndex: 2147483000,
+            boxSizing: 'border-box',
+            border: '2px solid var(--dsw-alias-accent)',
+            borderRadius: 8,
+            background: 'var(--dsw-alias-accent-surface)',
+            pointerEvents: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            padding: '0 10px',
+          },
+        }, h('span', {
+          style: {
+            fontSize: 11,
+            color: 'var(--dsw-alias-accent)',
+            background: 'var(--dsw-alias-surface)',
+            borderRadius: 6,
+            padding: '2px 6px',
+          },
+        }, t('dropTarget'))) : null,
+        confirm ? h('div', {
+          key: 'backdrop',
+          style: {
+            position: 'fixed', inset: 0, zIndex: 2147483001,
+            background: 'var(--dsw-alias-scrim)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          },
+          onClick: () => { if (!confirm.busy) publishOverlay({ confirm: null }) },
+        }, h('div', {
+          ref: dialogRef,
+          tabIndex: -1,
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-label': t('confirmTitle'),
+          onKeyDown: (event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation()
+              publishOverlay({ confirm: null })
+              return
+            }
+            if (event.key !== 'Tab') return
+            const focusables = [...(event.currentTarget.querySelectorAll('button:not([disabled])') ?? [])]
+            if (focusables.length === 0) return
+            const first = focusables[0]
+            const last = focusables[focusables.length - 1]
+            if (event.shiftKey && document.activeElement === first) {
+              event.preventDefault()
+              last.focus()
+            } else if (!event.shiftKey && document.activeElement === last) {
+              event.preventDefault()
+              first.focus()
+            }
+          },
+          style: {
+            width: 'min(420px, calc(100vw - 32px))',
+            boxSizing: 'border-box',
+            padding: 18,
+            borderRadius: 12,
+            border: '1px solid var(--dsw-alias-border)',
+            background: 'var(--dsw-alias-surface)',
+            color: 'var(--dsw-alias-text)',
+            boxShadow: 'var(--dsw-alias-elevation-3, none)',
+          },
+          onClick: (event) => event.stopPropagation(),
+        }, [
+          h('div', { key: 'title', style: { fontSize: 15, fontWeight: 600, marginBottom: 10 } }, t('confirmTitle')),
+          h('div', { key: 'body', style: { fontSize: 13, lineHeight: 1.6, overflowWrap: 'anywhere' } },
+            t('confirmBody', { id: confirm.sessionId, target: confirm.targetTitle })),
+          h('div', { key: 'actions', style: { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 18 } }, [
+            h('button', {
+              key: 'cancel', type: 'button',
+              disabled: confirm.busy,
+              style: buttonStyle(false),
+              onClick: () => publishOverlay({ confirm: null }),
+            }, t('cancel')),
+            h('button', {
+              key: 'ok', type: 'button',
+              disabled: confirm.busy,
+              style: buttonStyle(true),
+              onClick: () => void confirmMove(),
+            }, confirm.busy ? t('busy') : t('confirm')),
+          ]),
+        ])) : null,
+        toast ? h('div', {
+          key: 'toast',
+          role: 'status',
+          style: {
+            ...messageStyle(toast.kind),
+            position: 'fixed',
+            left: '50%',
+            bottom: 24,
+            transform: 'translateX(-50%)',
+            zIndex: 2147483002,
+            maxWidth: 'min(520px, calc(100vw - 32px))',
+            boxShadow: 'var(--dsw-alias-elevation-2, none)',
+          },
+        }, toast.text) : null,
+      ])
+    }
 
     function readCommandValue(value) {
       if (value === undefined || value === null) return ''
@@ -117,7 +425,10 @@ window.__ModuleLoader__.load({
       )
 
       useEffect(() => {
-        if (!executorId && availableSessionIds.length > 0) setExecutorId(availableSessionIds[0])
+        if (executorId !== '' || availableSessionIds.length === 0) return
+        const preferred = availableSessionIds.find((id) => (sessionState?.byId?.[id]?.retainedBy?.mainView ?? 0) > 0)
+          ?? availableSessionIds[0]
+        setExecutorId(preferred)
       }, [idsKey, executorId])
 
       async function run(line) {
@@ -255,7 +566,6 @@ window.__ModuleLoader__.load({
             key: 'move', type: 'button', style: buttonStyle(true),
             disabled: busy || !executorId || selectedLive,
             onClick: () => void move(),
-            'data-genui-primary-action': 'true',
           }, busy ? t('busy') : t('move')),
         ]),
         message.text ? h('div', { key: 'msg', style: messageStyle(message.kind) }, message.text) : null,
@@ -310,6 +620,13 @@ window.__ModuleLoader__.load({
             moved: '会话已移动',
             alreadyThere: '会话已经在该工作区',
             fail: '操作失败',
+            dragHint: '拖到工作区上移动会话',
+            dropTarget: '松开后确认移动',
+            confirmTitle: '确认跨工作区移动',
+            confirmBody: '把会话 {id} 移到「{target}」？会改写持久化表头、迁移日志目录并更新工作区归属。',
+            cancel: '取消',
+            confirm: '确认移动',
+            ungroupedRefused: '不能移动到“未分组”；请选择真实工作区或虚拟分组。',
           },
           en: {
             nav: 'Move session across workspaces',
@@ -338,6 +655,13 @@ window.__ModuleLoader__.load({
             moved: 'Session moved',
             alreadyThere: 'The session is already in that workspace',
             fail: 'Operation failed',
+            dragHint: 'Drag onto a workspace to move this session',
+            dropTarget: 'Release to confirm the move',
+            confirmTitle: 'Confirm cross-workspace move',
+            confirmBody: 'Move session {id} to “{target}”? This rewrites the durable header, relocates the log directory, and updates workspace membership.',
+            cancel: 'Cancel',
+            confirm: 'Move session',
+            ungroupedRefused: 'Cannot move to “Ungrouped”; choose a real workspace or virtual group.',
           },
         }), 'session-move: dictionaries')
         const t = ctx.locale.bind(NS)
@@ -348,6 +672,18 @@ window.__ModuleLoader__.load({
           label: () => t('nav'),
           locale: NS,
         }, (props) => h(MoveSection, { ...props, t, ctx })))
+        ctx.slots.inject('sidebar.workspaces.session.row.action', () => ctx.slots.register({
+          name: 'sidebar.workspaces.session.row.action',
+          id: 'session-workspace-move.drag',
+          order: 300,
+          locale: NS,
+        }, (props) => h(DragHandle, { ...props, t, ctx })))
+        ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+          name: 'shell.overlay',
+          id: 'session-workspace-move.confirm',
+          order: 300,
+          locale: NS,
+        }, () => h(ConfirmOverlay, { t, ctx })))
       },
     }
   },
