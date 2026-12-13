@@ -30,6 +30,16 @@ window.__ModuleLoader__.load({
       })
     }
 
+    async function refreshMovedSession(ctx, sessionId) {
+      try {
+        if (typeof ctx?.sessions?.refreshProjections === 'function') {
+          await ctx.sessions.refreshProjections(sessionId)
+        }
+      } catch {
+        // A projection refresh is best-effort; the durable move already succeeded.
+      }
+    }
+
     function workspaceTargetAt(clientX, clientY) {
       const element = document.elementFromPoint(clientX, clientY)
       const row = element?.closest?.('[data-row-key^="workspace:"]')
@@ -125,6 +135,7 @@ window.__ModuleLoader__.load({
           target: request.targetKey,
         })
         const result = await executeCommand(request.ctx, request.executorId, `/session-move ${payload}`)
+        await refreshMovedSession(request.ctx, request.sessionId)
         publishOverlay({
           confirm: null,
           toast: {
@@ -615,6 +626,7 @@ window.__ModuleLoader__.load({
           })
           const result = await run(`/session-move ${payload}`)
           await refresh(true)
+          await refreshMovedSession(ctx, sessionId.trim())
           setMessage({
             kind: 'info',
             text: result.changed === false
@@ -694,12 +706,14 @@ window.__ModuleLoader__.load({
           }, busy ? t('busy') : t('move')),
         ]),
         message.text ? h('div', { key: 'msg', style: messageStyle(message.kind) }, message.text) : null,
-        data ? h('details', { key: 'detail', style: { fontSize: 12, opacity: 0.85, minWidth: 0 } }, [
-          h('summary', { key: 'sum' }, `${t('sessions')}：${data.total ?? data.sessions?.length ?? 0}`),
+        h('details', { key: 'detail', style: { fontSize: 12, opacity: 0.85, minWidth: 0 } }, [
+          h('summary', { key: 'sum' }, `${t('sessions')}：${data?.total ?? data?.sessions?.length ?? 0}`),
           h('div', {
             key: 'list',
             style: { marginTop: 6, maxHeight: 220, overflow: 'auto', minWidth: 0, overflowWrap: 'anywhere' },
-          }, (data.sessions ?? []).map((session) => h('div', {
+          }, (data?.sessions ?? []).length === 0
+            ? h('div', { key: 'empty', style: { padding: '3px 0', opacity: 0.7 } }, t('noSessions'))
+            : (data.sessions ?? []).map((session) => h('div', {
             key: session.id,
             style: {
               padding: '3px 0',
@@ -710,12 +724,12 @@ window.__ModuleLoader__.load({
             title: session.location ?? '',
             onClick: () => setSessionId(session.id),
           }, `${session.id.slice(0, 8)} · ${session.cwd ?? t('noCwd')}${session.live ? ` · ${t('live')}` : ''}`))),
-        ]) : null,
+        ]),
       ])
     }
 
     return {
-      inject: ['slots', 'locale', 'remote', 'remote.commands', 'uiSession'],
+      inject: ['slots', 'locale', 'remote', 'remote.commands', 'uiSession', 'sessions'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, {
           zh: {
@@ -735,6 +749,7 @@ window.__ModuleLoader__.load({
             busy: '处理中…',
             loaded: '已载入工作区 / 会话',
             sessions: '会话列表',
+            noSessions: '暂无列表数据，请先选择执行会话并点「刷新列表」。',
             noCwd: '无工作目录',
             live: '运行中',
             noSession: '请先在上方选择一个执行会话；命令需要它作为入口。',
@@ -770,6 +785,7 @@ window.__ModuleLoader__.load({
             busy: 'Working…',
             loaded: 'Loaded workspaces / sessions',
             sessions: 'Sessions',
+            noSessions: 'No list data yet. Choose an executor session and click Refresh.',
             noCwd: 'no cwd',
             live: 'running',
             noSession: 'Choose an executor session above; the command needs one as its entry point.',
