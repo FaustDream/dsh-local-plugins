@@ -254,7 +254,7 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale', 'remote', 'remote.commands', 'uiSession'],
       apply(ctx) {
-        ctx.locale.register(NS, {
+        ctx.effect(() => ctx.locale.register(NS, {
           zh: {
             nav: '跨工作区移动会话',
             desc: '把冷会话移到另一个工作区或虚拟分组：改写持久化表头、迁移日志目录并更新工作区归属。运行中的会话不支持移动。',
@@ -305,7 +305,7 @@ window.__ModuleLoader__.load({
             alreadyThere: 'The session is already in that workspace',
             fail: 'Operation failed',
           },
-        })
+        }), 'session-move: dictionaries')
         const t = ctx.locale.bind(NS)
         ctx.slots.inject('settings.section', () => ctx.slots.register({
           name: 'settings.section',
