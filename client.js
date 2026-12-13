@@ -42,6 +42,12 @@ window.__ModuleLoader__.load({
       } catch { return '' }
     }
 
+    const DEFAULT_HOMEPAGE = 'https://www.google.com/'
+    function homepageOf(state) {
+      const value = normalize(state?.homepage)
+      return value || DEFAULT_HOMEPAGE
+    }
+
     function Icon({ size = 18 }) {
       return h('svg', {
         width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
@@ -80,6 +86,8 @@ window.__ModuleLoader__.load({
       const [state, setState] = useState(null)
       const [address, setAddress] = useState('')
       const [menu, setMenu] = useState(false)
+      const [settings, setSettings] = useState(false)
+      const [homeInput, setHomeInput] = useState('')
       const [error, setError] = useState('')
       const [bridge, setBridge] = useState(null)
 
@@ -198,7 +206,7 @@ window.__ModuleLoader__.load({
         startedRef.current = true
         let first = ''
         try { first = localStorage.getItem(LAST_URL_KEY) || '' } catch {}
-        void mountGuest(activeId, first || 'about:blank')
+        void mountGuest(activeId, first || homepageOf(state))
       }, [state, bridge, activeId, mountGuest])
 
       const switchProfile = (profileId, nextUrl) => {
@@ -252,12 +260,39 @@ window.__ModuleLoader__.load({
         void act({ action: 'open', url, profileId: activeId }).catch(e => setError(String(e?.message ?? e)))
       }
 
+      const goHome = () => {
+        const webview = webviewRef.current
+        if (!webview) { setError(t('desktopOnly')); return }
+        go(webview, homepageOf(state))
+      }
+
+      const openSettings = () => {
+        setHomeInput(homepageOf(state))
+        setSettings(!settings)
+        setMenu(false)
+      }
+
+      const saveHomepage = () => {
+        const url = normalize(homeInput)
+        if (!url) { setError(t('invalidUrl')); return }
+        void act({ action: 'set-homepage', url })
+          .then(r => { if (aliveRef.current && r.state) setState(r.state); setSettings(false) })
+          .catch(e => setError(String(e?.message ?? e)))
+      }
+
+      const resetHomepage = () => {
+        void act({ action: 'reset-homepage' })
+          .then(r => { if (aliveRef.current && r.state) { setState(r.state); setHomeInput(homepageOf(r.state)) } })
+          .catch(e => setError(String(e?.message ?? e)))
+      }
+
       return h('div', { className: 'bh-shell' },
         h('style', null, styles),
         h('div', { className: 'bh-bar' },
           h('button', { type: 'button', className: 'bh-btn', title: t('back'), 'aria-label': t('back'), onClick: () => command('goBack') }, '‹'),
           h('button', { type: 'button', className: 'bh-btn', title: t('forward'), 'aria-label': t('forward'), onClick: () => command('goForward') }, '›'),
           h('button', { type: 'button', className: 'bh-btn', title: t('reload'), 'aria-label': t('reload'), onClick: () => command('reload') }, '⟳'),
+          h('button', { type: 'button', className: 'bh-btn', title: t('home'), 'aria-label': t('home'), onClick: goHome }, '⌂'),
           h('form', { style: { display: 'flex', flex: '1 1 auto', minWidth: 0 }, onSubmit: submit },
             h('input', {
               className: 'bh-url', type: 'text', inputMode: 'url', spellCheck: false,
@@ -267,12 +302,29 @@ window.__ModuleLoader__.load({
           ),
           h('button', {
             type: 'button', className: 'bh-btn', title: t('bookmarks'), 'aria-label': t('bookmarks'),
-            'aria-expanded': menu ? 'true' : 'false', onClick: () => setMenu(!menu),
+            'aria-expanded': menu ? 'true' : 'false', onClick: () => { setMenu(!menu); setSettings(false) },
           }, '☆'),
+          h('button', {
+            type: 'button', className: 'bh-btn', title: t('settings'), 'aria-label': t('settings'),
+            'aria-expanded': settings ? 'true' : 'false', onClick: openSettings,
+          }, '⚙'),
         ),
         h('div', { className: 'bh-wrap' },
           h('div', { className: 'bh-viewport', ref: hostRef }),
           bridge === undefined ? h('div', { className: 'bh-hint' }, t('desktopOnly')) : null,
+          settings ? h('div', { className: 'bh-menu', role: 'dialog', 'aria-label': t('settings') },
+            h('div', { style: { padding: '5px 9px', opacity: .65, fontSize: 12 } }, t('homepage')),
+            h('input', {
+              className: 'bh-url', type: 'text', inputMode: 'url', spellCheck: false,
+              'aria-label': t('homepage'), placeholder: DEFAULT_HOMEPAGE,
+              value: homeInput, onChange: e => setHomeInput(e.target.value),
+              onKeyDown: e => { if (e.key === 'Enter') saveHomepage() },
+            }),
+            h('div', { style: { display: 'flex', gap: 5, marginTop: 6 } },
+              h('button', { type: 'button', className: 'bh-item', onClick: saveHomepage }, t('save')),
+              h('button', { type: 'button', className: 'bh-item', onClick: resetHomepage }, t('reset')),
+            ),
+          ) : null,
           menu ? h('div', { className: 'bh-menu', role: 'menu' },
             h('button', { type: 'button', className: 'bh-item', role: 'menuitem', onClick: saveCurrent }, t('saveCurrent')),
             bookmarks.map(bm => h('div', { key: bm.id, style: { display: 'flex', alignItems: 'center' } },
@@ -315,6 +367,7 @@ window.__ModuleLoader__.load({
             bookmarks: '收藏', saveCurrent: '收藏当前网页', noBookmarks: '还没有书签', remove: '删除',
             addAccount: '新建账号', openExternal: '在系统 Chrome 打开（登录跨重启保留）', back: '后退', forward: '前进', reload: '刷新',
             urlPlaceholder: '输入网址，回车打开', viewportLabel: '浏览器中心网页视图',
+            home: '主页', settings: '设置', homepage: '默认主页', save: '保存', reset: '恢复默认',
             loadFailed: '加载失败：', invalidUrl: '请输入有效网址',
             desktopOnly: '需要在桌面版 DSH 中使用网页视图。',
           },
@@ -324,6 +377,7 @@ window.__ModuleLoader__.load({
             bookmarks: 'Bookmarks', saveCurrent: 'Save current page', noBookmarks: 'No bookmarks yet', remove: 'Remove',
             addAccount: 'New account', openExternal: 'Open in system Chrome (sign-in survives restarts)', back: 'Back', forward: 'Forward', reload: 'Reload',
             urlPlaceholder: 'Type a URL and press Enter', viewportLabel: 'Browser hub web view',
+            home: 'Home', settings: 'Settings', homepage: 'Homepage', save: 'Save', reset: 'Reset',
             loadFailed: 'Load failed: ', invalidUrl: 'Enter a valid URL',
             desktopOnly: 'Web views require the desktop build of DSH.',
           },
