@@ -1,26 +1,8 @@
 {
   "meta": {
     "title": "浏览器中心",
-    "description": "左侧栏浏览器中心：内置常用网站书签，按账号隔离的持久化浏览器环境，登录态跨重启保留，不用切回系统浏览器。",
+    "description": "左侧栏浏览器中心：点开后除左侧栏外的整块区域都是网页，工具栏只有前进/后退/刷新、地址栏和收藏。",
     "detail": "docs/DETAIL.md"
   },
-  "panel": "浏览器中心",
-  "title": "浏览器中心",
-  "subtitle": "书签与账号环境都保存在本机；每个账号有独立的 Chrome 用户目录，登录态不会丢失。",
-  "accounts": "账号环境",
-  "addAccount": "新建账号",
-  "activeProfile": "当前账号",
-  "profileDir": "用户目录",
-  "refresh": "刷新",
-  "open": "打开网址",
-  "openRight": "在右侧栏打开",
-  "rightUnavailable": "当前会话没有可用的右侧栏浏览器（需要安装浏览器插件）。",
-  "urlPlaceholder": "https://example.com",
-  "bookmarks": "常用网站",
-  "noBookmarks": "还没有书签。在下方添加一个，或让助手添加。",
-  "bookmarkTitle": "书签名称",
-  "addBookmark": "添加书签",
-  "remove": "删除",
-  "invalidUrl": "请输入以 http:// 或 https:// 开头的网址",
-  "note": "网页在独立的 Chrome/Edge 窗口打开，不会占用你日常浏览器的登录与缓存。关闭窗口不会清除该账号的登录态；在上方切换账号即可使用另一套环境。"
+  "panel": "浏览器中心"
 }
