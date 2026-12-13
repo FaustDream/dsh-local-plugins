@@ -338,12 +338,6 @@ export function apply(ctx, config = {}) {
     })
   }
 
-  const mover = { list, createGroup, moveSession, virtualRoot, storageRoot }
-  ctx.sessionWorkspaceMover = mover
-  ctx.effect(() => () => {
-    if (ctx.sessionWorkspaceMover === mover) delete ctx.sessionWorkspaceMover
-  }, 'session-move: service')
-
   const disposeTool = ctx.tools.register({
     name: 'session_move',
     description: '跨工作区移动冷会话：改写持久化会话头与存储目录，更新工作区归属；也可列出会话/工作区或创建虚拟分组。',
