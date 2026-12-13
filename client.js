@@ -230,7 +230,7 @@ window.__ModuleLoader__.load({
           style: {
             fontSize: 11,
             color: 'var(--dsw-alias-brand-primary)',
-            background: 'var(--dsw-alias-bg-elevated)',
+            background: 'var(--dsw-alias-bg-overlay)',
             borderRadius: 'var(--dsw-radius-xs)',
             padding: '2px 6px',
           },
@@ -274,7 +274,7 @@ window.__ModuleLoader__.load({
             padding: 18,
             borderRadius: 'var(--dsw-radius-lg)',
             border: '1px solid var(--dsw-alias-border-l2)',
-            background: 'var(--dsw-alias-bg-elevated)',
+            background: 'var(--dsw-alias-bg-overlay)',
             color: 'var(--dsw-alias-label-primary)',
             boxShadow: 'var(--dsw-elevation-prominent)',
           },
@@ -362,8 +362,115 @@ window.__ModuleLoader__.load({
         border: '1px solid var(--dsw-alias-border-l2)',
         background: 'var(--dsw-alias-bg-layer-1)',
         color: 'var(--dsw-alias-label-primary)',
+        caretColor: 'var(--dsw-alias-label-primary)',
+        colorScheme: 'light dark',
         font: 'inherit',
       }
+    }
+
+    function SelectField({ value, onChange, options, ariaLabel }) {
+      const [open, setOpen] = useState(false)
+      const rootRef = useRef(null)
+      const selected = options.find((item) => item.value === value)
+
+      useEffect(() => {
+        if (!open) return undefined
+        function onPointerDown(event) {
+          if (!rootRef.current?.contains(event.target)) setOpen(false)
+        }
+        function onKeyDown(event) {
+          if (event.key === 'Escape') setOpen(false)
+        }
+        document.addEventListener('pointerdown', onPointerDown)
+        document.addEventListener('keydown', onKeyDown)
+        return () => {
+          document.removeEventListener('pointerdown', onPointerDown)
+          document.removeEventListener('keydown', onKeyDown)
+        }
+      }, [open])
+
+      const controlStyle = {
+        ...inputStyle(),
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 8,
+        textAlign: 'left',
+        cursor: 'pointer',
+      }
+      const popupStyle = {
+        position: 'absolute',
+        top: 'calc(100% + 4px)',
+        left: 0,
+        right: 0,
+        zIndex: 30,
+        boxSizing: 'border-box',
+        maxHeight: 240,
+        overflowY: 'auto',
+        padding: 4,
+        borderRadius: 'var(--dsw-radius-sm)',
+        border: '1px solid var(--dsw-alias-border-l2)',
+        background: 'var(--dsw-alias-bg-overlay)',
+        color: 'var(--dsw-alias-label-primary)',
+        boxShadow: 'var(--dsw-elevation-prominent)',
+      }
+      const optionStyle = (active) => ({
+        display: 'block',
+        width: '100%',
+        boxSizing: 'border-box',
+        padding: '7px 9px',
+        border: 0,
+        borderRadius: 'var(--dsw-radius-xs)',
+        background: active ? 'var(--dsw-alias-interactive-bg-hover)' : 'transparent',
+        color: 'var(--dsw-alias-label-primary)',
+        textAlign: 'left',
+        cursor: 'pointer',
+        font: 'inherit',
+        overflowWrap: 'anywhere',
+      })
+
+      return h('div', { ref: rootRef, style: { position: 'relative' } }, [
+        h('button', {
+          key: 'control',
+          type: 'button',
+          role: 'combobox',
+          'aria-label': ariaLabel,
+          'aria-haspopup': 'listbox',
+          'aria-expanded': open,
+          style: controlStyle,
+          onClick: () => setOpen((current) => !current),
+          onKeyDown: (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              setOpen((current) => !current)
+            }
+          },
+        }, [
+          h('span', {
+            key: 'value',
+            style: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+          }, selected?.label ?? ''),
+          h('span', {
+            key: 'caret',
+            style: { flex: '0 0 auto', color: 'var(--dsw-alias-label-secondary)' },
+          }, open ? '▴' : '▾'),
+        ]),
+        open
+          ? h('div', { key: 'popup', role: 'listbox', style: popupStyle }, options.map((item) => (
+              h('button', {
+                key: item.value,
+                type: 'button',
+                role: 'option',
+                'aria-selected': item.value === value,
+                style: optionStyle(item.value === value),
+                onClick: () => {
+                  onChange(item.value)
+                  setOpen(false)
+                },
+              }, item.label)
+            )))
+          : null,
+      ])
     }
 
     function buttonStyle(primary) {
@@ -389,7 +496,7 @@ window.__ModuleLoader__.load({
           : 'var(--dsw-alias-bg-layer-1)',
         color: kind === 'error'
           ? 'var(--dsw-alias-state-error-primary)'
-          : 'var(--dsw-alias-label-secondary)',
+          : 'var(--dsw-alias-label-primary)',
         overflowWrap: 'anywhere',
       }
     }
@@ -512,22 +619,28 @@ window.__ModuleLoader__.load({
       }
 
       return h('div', { style: sectionStyle() }, [
+        h('style', { key: 'styles' }, [
+          '.swm-input::placeholder{color:var(--dsw-alias-label-tertiary);opacity:1}',
+          '.swm-input{color-scheme:light dark}',
+        ].join('\n')),
         h('div', { key: 'desc', style: messageStyle('info') }, t('desc')),
         h('div', { key: 'row0', style: rowStyle() }, [
           h('label', { key: 'l0', style: labelStyle() }, t('executor')),
-          h('select', {
-            key: 'i0', style: inputStyle(), value: executorId,
-            'aria-label': t('executor'),
-            onChange: (event) => setExecutorId(event.currentTarget.value),
-          }, [
-            h('option', { key: 'empty', value: '' }, t('choose')),
-            ...availableSessionIds.slice(0, 50).map((id) => h('option', { key: id, value: id }, id)),
-          ]),
+          h(SelectField, {
+            key: 'i0',
+            value: executorId,
+            ariaLabel: t('executor'),
+            options: [
+              { value: '', label: t('choose') },
+              ...availableSessionIds.slice(0, 50).map((id) => ({ value: id, label: id })),
+            ],
+            onChange: setExecutorId,
+          }),
         ]),
         h('div', { key: 'row1', style: rowStyle() }, [
           h('label', { key: 'l1', style: labelStyle() }, t('sessionId')),
           h('input', {
-            key: 'i1', style: inputStyle(), value: sessionId,
+            key: 'i1', className: 'swm-input', style: inputStyle(), value: sessionId,
             placeholder: t('sessionPlaceholder'),
             'aria-label': t('sessionId'),
             onChange: (event) => setSessionId(event.currentTarget.value),
@@ -535,19 +648,21 @@ window.__ModuleLoader__.load({
         ]),
         h('div', { key: 'row2', style: rowStyle() }, [
           h('label', { key: 'l2', style: labelStyle() }, t('target')),
-          h('select', {
-            key: 'i2', style: inputStyle(), value: target,
-            'aria-label': t('target'),
-            onChange: (event) => setTarget(event.currentTarget.value),
-          }, [
-            h('option', { key: 'empty', value: '' }, t('choose')),
-            ...targets.map((item) => h('option', { key: item.value, value: item.value }, item.label)),
-          ]),
+          h(SelectField, {
+            key: 'i2',
+            value: target,
+            ariaLabel: t('target'),
+            options: [
+              { value: '', label: t('choose') },
+              ...targets.map((item) => ({ value: item.value, label: item.label })),
+            ],
+            onChange: setTarget,
+          }),
         ]),
         h('div', { key: 'row3', style: rowStyle() }, [
           h('label', { key: 'l3', style: labelStyle() }, t('group')),
           h('input', {
-            key: 'i3', style: inputStyle(), value: groupName,
+            key: 'i3', className: 'swm-input', style: inputStyle(), value: groupName,
             placeholder: t('groupPlaceholder'),
             'aria-label': t('group'),
             onChange: (event) => setGroupName(event.currentTarget.value),
