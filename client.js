@@ -11,26 +11,30 @@ window.__ModuleLoader__.load({
       if (value === undefined || value === null) return ''
       if (typeof value === 'string') return value
       if (typeof value.text === 'string') return value.text
-      if (value.result && typeof value.result.text === 'string') return value.result.text
       return JSON.stringify(value)
     }
 
+    /** Unwrap /session-move's JSON payload, including the command result envelope. */
     function parseCommandValue(value) {
       const text = readCommandValue(value)
-      const start = text.indexOf('{')
-      const bracket = text.indexOf('[')
-      const at = start < 0 ? bracket : bracket < 0 ? start : Math.min(start, bracket)
-      if (at < 0) throw new Error(text || '命令没有返回内容')
-      return JSON.parse(text.slice(at))
+      let outer
+      try {
+        outer = JSON.parse(text)
+      } catch {
+        outer = undefined
+      }
+      const payload = outer?.result ?? outer
+      if (payload?.kind === 'error') throw new Error(payload.text || '命令失败')
+      const bodyText = typeof payload?.text === 'string' ? payload.text : text
+      try {
+        return JSON.parse(bodyText)
+      } catch {
+        return bodyText
+      }
     }
 
     function sectionStyle() {
-      return {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-        maxWidth: 720,
-      }
+      return { display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 720 }
     }
 
     function rowStyle() {
@@ -47,9 +51,9 @@ window.__ModuleLoader__.load({
         boxSizing: 'border-box',
         padding: '8px 10px',
         borderRadius: 8,
-        border: '1px solid var(--dsw-alias-border, rgba(128,128,128,.35))',
-        background: 'var(--dsw-alias-surface, transparent)',
-        color: 'var(--dsw-alias-text, inherit)',
+        border: '1px solid var(--dsw-alias-border)',
+        background: 'var(--dsw-alias-surface)',
+        color: 'var(--dsw-alias-text)',
         font: 'inherit',
       }
     }
@@ -58,11 +62,9 @@ window.__ModuleLoader__.load({
       return {
         padding: '8px 14px',
         borderRadius: 8,
-        border: primary
-          ? '1px solid var(--dsw-alias-accent, #3b82f6)'
-          : '1px solid var(--dsw-alias-border, rgba(128,128,128,.35))',
-        background: primary ? 'var(--dsw-alias-accent, #3b82f6)' : 'transparent',
-        color: primary ? 'var(--dsw-alias-on-accent, #fff)' : 'inherit',
+        border: '1px solid var(--dsw-alias-border)',
+        background: primary ? 'var(--dsw-alias-accent)' : 'transparent',
+        color: primary ? 'var(--dsw-alias-on-accent)' : 'var(--dsw-alias-text)',
         cursor: 'pointer',
         font: 'inherit',
       }
@@ -75,27 +77,25 @@ window.__ModuleLoader__.load({
         padding: '8px 10px',
         borderRadius: 8,
         background: kind === 'error'
-          ? 'var(--dsw-alias-danger-surface, rgba(200,60,60,.12))'
-          : 'var(--dsw-alias-surface-subtle, rgba(128,128,128,.08))',
+          ? 'var(--dsw-alias-danger-surface)'
+          : 'var(--dsw-alias-surface-subtle)',
         color: kind === 'error'
-          ? 'var(--dsw-alias-danger, #d93025)'
-          : 'var(--dsw-alias-text-muted, inherit)',
-        wordBreak: 'break-word',
+          ? 'var(--dsw-alias-danger)'
+          : 'var(--dsw-alias-text-muted)',
+        overflowWrap: 'anywhere',
       }
     }
 
     function MoveSection(props) {
       const t = props.t
       const ctx = props.ctx
-      const sessionState = props.useSessions
-        ? props.useSessions((state) => ({
-          ids: state.ids,
-          byId: state.byId,
-        }))
+      const sessionState = typeof props.useSessions === 'function'
+        ? props.useSessions((state) => ({ ids: state.ids, byId: state.byId }))
         : null
       const availableSessionIds = sessionState?.ids ?? []
-      const executor = props.sessionId || availableSessionIds[0]
+      const idsKey = availableSessionIds.join(',')
 
+      const [executorId, setExecutorId] = useState('')
       const [sessionId, setSessionId] = useState('')
       const [target, setTarget] = useState('')
       const [groupName, setGroupName] = useState('')
@@ -107,34 +107,45 @@ window.__ModuleLoader__.load({
         const rows = data?.workspaces ?? []
         return rows.map((workspace) => ({
           value: workspace.id,
-          label: `${workspace.title}${workspace.virtual ? ' · 虚拟分组' : ''}`,
+          label: `${workspace.title}${workspace.virtual ? ` · ${t('virtualTag')}` : ''}`,
         }))
-      }, [data])
+      }, [data, t])
+
+      const selectedLive = useMemo(
+        () => (data?.sessions ?? []).find((session) => session.id === sessionId)?.live === true,
+        [data, sessionId],
+      )
+
+      useEffect(() => {
+        if (!executorId && availableSessionIds.length > 0) setExecutorId(availableSessionIds[0])
+      }, [idsKey, executorId])
 
       async function run(line) {
-        if (!executor) throw new Error(t('noSession'))
-        const result = await ctx.remote.commands.execute(executor, line, [])
+        if (!executorId) throw new Error(t('noSession'))
+        const result = await ctx.remote.commands.execute(executorId, line, [])
         if (!result.ok) throw new Error(`${result.error?.message ?? t('fail')} (${result.error?.code ?? ''})`)
         return parseCommandValue(result.value)
       }
 
-      async function refresh() {
+      async function refresh(silent = false) {
         setBusy(true)
-        setMessage({ kind: 'info', text: '' })
+        if (!silent) setMessage({ kind: 'info', text: '' })
         try {
           const next = await run('/session-move list')
           setData(next)
-          setMessage({ kind: 'info', text: `${t('loaded')}：${next.workspaces?.length ?? 0} / ${next.sessions?.length ?? 0}` })
+          if (!silent) {
+            setMessage({ kind: 'info', text: `${t('loaded')}：${next.workspaces?.length ?? 0} / ${next.sessions?.length ?? 0}` })
+          }
         } catch (error) {
-          setMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) })
+          if (!silent) setMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) })
         } finally {
           setBusy(false)
         }
       }
 
       useEffect(() => {
-        if (executor) void refresh()
-      }, [executor])
+        if (executorId) void refresh()
+      }, [executorId])
 
       async function createGroup() {
         if (!groupName.trim()) {
@@ -147,7 +158,7 @@ window.__ModuleLoader__.load({
           const result = await run(`/session-move ${payload}`)
           setTarget(result.workspace?.id ?? target)
           setGroupName('')
-          await refresh()
+          await refresh(true)
           setMessage({ kind: 'info', text: `${t('groupCreated')}：${result.workspace?.title ?? ''}` })
         } catch (error) {
           setMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) })
@@ -161,6 +172,10 @@ window.__ModuleLoader__.load({
           setMessage({ kind: 'error', text: t('moveRequired') })
           return
         }
+        if (selectedLive) {
+          setMessage({ kind: 'error', text: t('liveRefused') })
+          return
+        }
         setBusy(true)
         setMessage({ kind: 'info', text: '' })
         try {
@@ -171,13 +186,13 @@ window.__ModuleLoader__.load({
             createGroup: false,
           })
           const result = await run(`/session-move ${payload}`)
+          await refresh(true)
           setMessage({
             kind: 'info',
             text: result.changed === false
               ? t('alreadyThere')
               : `${t('moved')}：${result.from} → ${result.to}`,
           })
-          await refresh()
         } catch (error) {
           setMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) })
         } finally {
@@ -187,12 +202,21 @@ window.__ModuleLoader__.load({
 
       return h('div', { style: sectionStyle() }, [
         h('div', { key: 'desc', style: messageStyle('info') }, t('desc')),
+        h('div', { key: 'row0', style: rowStyle() }, [
+          h('label', { key: 'l0', style: labelStyle() }, t('executor')),
+          h('select', {
+            key: 'i0', style: inputStyle(), value: executorId,
+            'aria-label': t('executor'),
+            onChange: (event) => setExecutorId(event.currentTarget.value),
+          }, [
+            h('option', { key: 'empty', value: '' }, t('choose')),
+            ...availableSessionIds.slice(0, 50).map((id) => h('option', { key: id, value: id }, id)),
+          ]),
+        ]),
         h('div', { key: 'row1', style: rowStyle() }, [
           h('label', { key: 'l1', style: labelStyle() }, t('sessionId')),
           h('input', {
-            key: 'i1',
-            style: inputStyle(),
-            value: sessionId,
+            key: 'i1', style: inputStyle(), value: sessionId,
             placeholder: t('sessionPlaceholder'),
             'aria-label': t('sessionId'),
             onChange: (event) => setSessionId(event.currentTarget.value),
@@ -201,9 +225,7 @@ window.__ModuleLoader__.load({
         h('div', { key: 'row2', style: rowStyle() }, [
           h('label', { key: 'l2', style: labelStyle() }, t('target')),
           h('select', {
-            key: 'i2',
-            style: inputStyle(),
-            value: target,
+            key: 'i2', style: inputStyle(), value: target,
             'aria-label': t('target'),
             onChange: (event) => setTarget(event.currentTarget.value),
           }, [
@@ -214,9 +236,7 @@ window.__ModuleLoader__.load({
         h('div', { key: 'row3', style: rowStyle() }, [
           h('label', { key: 'l3', style: labelStyle() }, t('group')),
           h('input', {
-            key: 'i3',
-            style: inputStyle(),
-            value: groupName,
+            key: 'i3', style: inputStyle(), value: groupName,
             placeholder: t('groupPlaceholder'),
             'aria-label': t('group'),
             onChange: (event) => setGroupName(event.currentTarget.value),
@@ -225,28 +245,36 @@ window.__ModuleLoader__.load({
         h('div', { key: 'actions', style: { display: 'flex', gap: 8, flexWrap: 'wrap' } }, [
           h('button', {
             key: 'refresh', type: 'button', style: buttonStyle(false),
-            disabled: busy, onClick: () => void refresh(),
+            disabled: busy || !executorId, onClick: () => void refresh(),
           }, t('refresh')),
           h('button', {
             key: 'group', type: 'button', style: buttonStyle(false),
-            disabled: busy, onClick: () => void createGroup(),
+            disabled: busy || !executorId, onClick: () => void createGroup(),
           }, t('createGroup')),
           h('button', {
             key: 'move', type: 'button', style: buttonStyle(true),
-            disabled: busy, onClick: () => void move(),
+            disabled: busy || !executorId || selectedLive,
+            onClick: () => void move(),
             'data-genui-primary-action': 'true',
           }, busy ? t('busy') : t('move')),
         ]),
         message.text ? h('div', { key: 'msg', style: messageStyle(message.kind) }, message.text) : null,
-        data ? h('details', { key: 'detail', style: { fontSize: 12, opacity: 0.85 } }, [
+        data ? h('details', { key: 'detail', style: { fontSize: 12, opacity: 0.85, minWidth: 0 } }, [
           h('summary', { key: 'sum' }, `${t('sessions')}：${data.total ?? data.sessions?.length ?? 0}`),
-          h('div', { key: 'list', style: { marginTop: 6, maxHeight: 220, overflow: 'auto' } },
-            (data.sessions ?? []).map((session) => h('div', {
-              key: session.id,
-              style: { padding: '3px 0', cursor: 'pointer' },
-              title: session.location ?? '',
-              onClick: () => setSessionId(session.id),
-            }, `${session.id.slice(0, 8)} · ${session.cwd ?? t('noCwd')}${session.live ? ` · ${t('live')}` : ''}`))),
+          h('div', {
+            key: 'list',
+            style: { marginTop: 6, maxHeight: 220, overflow: 'auto', minWidth: 0, overflowWrap: 'anywhere' },
+          }, (data.sessions ?? []).map((session) => h('div', {
+            key: session.id,
+            style: {
+              padding: '3px 0',
+              cursor: 'pointer',
+              opacity: session.live ? 0.65 : 1,
+              overflowWrap: 'anywhere',
+            },
+            title: session.location ?? '',
+            onClick: () => setSessionId(session.id),
+          }, `${session.id.slice(0, 8)} · ${session.cwd ?? t('noCwd')}${session.live ? ` · ${t('live')}` : ''}`))),
         ]) : null,
       ])
     }
@@ -258,9 +286,11 @@ window.__ModuleLoader__.load({
           zh: {
             nav: '跨工作区移动会话',
             desc: '把冷会话移到另一个工作区或虚拟分组：改写持久化表头、迁移日志目录并更新工作区归属。运行中的会话不支持移动。',
-            sessionId: '会话 ID',
+            executor: '命令执行会话',
+            sessionId: '要移动的会话 ID',
             sessionPlaceholder: '从侧栏复制 Session ID，或从下方列表选择',
             target: '目标工作区 / 虚拟分组',
+            virtualTag: '虚拟分组',
             choose: '请选择…',
             group: '新建虚拟分组',
             groupPlaceholder: '例如：DSH 插件工作区 / 工具脚本',
@@ -272,9 +302,10 @@ window.__ModuleLoader__.load({
             sessions: '会话列表',
             noCwd: '无工作目录',
             live: '运行中',
-            noSession: '请先打开一个会话，命令需要它作为执行入口。',
+            noSession: '请先在上方选择一个执行会话；命令需要它作为入口。',
             groupRequired: '请先填写虚拟分组名称。',
             moveRequired: '请选择会话和目标工作区。',
+            liveRefused: '运行中的会话不能移动，请另选冷会话。',
             groupCreated: '虚拟分组已创建',
             moved: '会话已移动',
             alreadyThere: '会话已经在该工作区',
@@ -283,9 +314,11 @@ window.__ModuleLoader__.load({
           en: {
             nav: 'Move session across workspaces',
             desc: 'Move a cold session into another workspace or virtual group: rewrite the durable header, relocate the log directory, and update membership. Running sessions are refused.',
-            sessionId: 'Session ID',
+            executor: 'Command executor session',
+            sessionId: 'Session ID to move',
             sessionPlaceholder: 'Copy a Session ID from the sidebar, or pick one below',
             target: 'Target workspace / group',
+            virtualTag: 'virtual group',
             choose: 'Choose…',
             group: 'New virtual group',
             groupPlaceholder: 'e.g. Plugin work / tooling',
@@ -297,9 +330,10 @@ window.__ModuleLoader__.load({
             sessions: 'Sessions',
             noCwd: 'no cwd',
             live: 'running',
-            noSession: 'Open a session first; the command needs one as its entry point.',
+            noSession: 'Choose an executor session above; the command needs one as its entry point.',
             groupRequired: 'Enter a virtual group name first.',
             moveRequired: 'Choose a session and a target workspace.',
+            liveRefused: 'Running sessions cannot be moved; pick a cold session.',
             groupCreated: 'Virtual group created',
             moved: 'Session moved',
             alreadyThere: 'The session is already in that workspace',

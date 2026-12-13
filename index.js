@@ -253,6 +253,9 @@ export function apply(ctx, config = {}) {
       }
       const sourceDir = path.dirname(sourceFile)
       const root = path.dirname(path.dirname(sourceDir))
+      if (!samePath(path.basename(path.dirname(sourceFile)), projectKey(fromCwd))) {
+        throw new Error('会话日志目录与记录的工作目录不匹配，拒绝移动以避免写错位置')
+      }
       const destDir = path.join(root, projectKey(destination.path), path.basename(sourceDir))
       if (normalizePath(destDir) === normalizePath(sourceDir)) {
         throw new Error('源目录与目标目录相同')
@@ -302,19 +305,39 @@ export function apply(ctx, config = {}) {
           throw new Error('移动后核验失败：持久化的 cwd 未指向目标工作区')
         }
       } catch (error) {
-        if (moved) await rename(destDir, sourceDir).catch(() => {})
-        await copyFile(backupFile, sourceFile).catch(() => {})
+        const rollbackFailures = []
+        if (moved) {
+          await rename(destDir, sourceDir).catch((failure) => rollbackFailures.push(`目录回移: ${String(failure)}`))
+        }
+        await copyFile(backupFile, sourceFile).catch((failure) => rollbackFailures.push(`日志恢复: ${String(failure)}`))
         if (registryTouched) {
           internal.headers?.set(sessionId, snapshot.header)
           internal.sessionPaths?.set(sessionId, fromCwd)
           try {
             await destination.detachSession(sessionId)
             await sourceWorkspace?.attachSession(sessionId)
-          } catch {
-            // Rollback is best effort; the backup file preserves the log.
+          } catch (failure) {
+            rollbackFailures.push(`工作区归属恢复: ${String(failure)}`)
           }
         }
-        throw new Error(`会话移动失败，已尝试回滚：${error instanceof Error ? error.message : String(error)}`, { cause: error })
+        await appendFile(
+          path.join(root, 'session-workspace-move-audit.jsonl'),
+          `${JSON.stringify({
+            at: new Date().toISOString(),
+            sessionId,
+            from: fromCwd,
+            to: destination.path,
+            ok: false,
+            error: error instanceof Error ? error.message : String(error),
+            rollbackFailures,
+            backup: backupFile,
+          })}\n`,
+        ).catch(() => {})
+        const reason = error instanceof Error ? error.message : String(error)
+        throw new Error(
+          `会话移动失败：${reason}${rollbackFailures.length > 0 ? `；回滚未完成：${rollbackFailures.join('；')}` : '；已回滚'}`,
+          { cause: error },
+        )
       }
 
       const entry = {
