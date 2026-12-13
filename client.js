@@ -252,12 +252,16 @@ window.__ModuleLoader__.load({
           onKeyDown: (event) => {
             if (event.key === 'Escape') {
               event.stopPropagation()
-              publishOverlay({ confirm: null })
+              if (!confirm.busy) publishOverlay({ confirm: null })
               return
             }
             if (event.key !== 'Tab') return
             const focusables = [...(event.currentTarget.querySelectorAll('button:not([disabled])') ?? [])]
-            if (focusables.length === 0) return
+            if (focusables.length === 0) {
+              event.preventDefault()
+              event.currentTarget.focus()
+              return
+            }
             const first = focusables[0]
             const last = focusables[focusables.length - 1]
             if (event.shiftKey && document.activeElement === first) {
@@ -379,7 +383,11 @@ window.__ModuleLoader__.load({
           if (!rootRef.current?.contains(event.target)) setOpen(false)
         }
         function onKeyDown(event) {
-          if (event.key === 'Escape') setOpen(false)
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            setOpen(false)
+            rootRef.current?.querySelector('button[role="combobox"]')?.focus()
+          }
         }
         document.addEventListener('pointerdown', onPointerDown)
         document.addEventListener('keydown', onKeyDown)
@@ -466,6 +474,7 @@ window.__ModuleLoader__.load({
                 onClick: () => {
                   onChange(item.value)
                   setOpen(false)
+                  rootRef.current?.querySelector('button[role="combobox"]')?.focus()
                 },
               }, item.label)
             )))
@@ -494,9 +503,10 @@ window.__ModuleLoader__.load({
         background: kind === 'error'
           ? 'color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent)'
           : 'var(--dsw-alias-bg-layer-1)',
-        color: kind === 'error'
-          ? 'var(--dsw-alias-state-error-primary)'
-          : 'var(--dsw-alias-label-primary)',
+        color: 'var(--dsw-alias-label-primary)',
+        borderLeft: kind === 'error'
+          ? '3px solid var(--dsw-alias-state-error-primary)'
+          : undefined,
         overflowWrap: 'anywhere',
       }
     }
@@ -620,7 +630,7 @@ window.__ModuleLoader__.load({
 
       return h('div', { style: sectionStyle() }, [
         h('style', { key: 'styles' }, [
-          '.swm-input::placeholder{color:var(--dsw-alias-label-tertiary);opacity:1}',
+          '.swm-input::placeholder{color:var(--dsw-alias-label-secondary);opacity:1}',
           '.swm-input{color-scheme:light dark}',
         ].join('\n')),
         h('div', { key: 'desc', style: messageStyle('info') }, t('desc')),
