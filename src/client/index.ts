@@ -284,7 +284,7 @@ html[data-crb-off] [data-composer-card] .crb-glow {
 const PLUGIN_ID = 'dsh-ui-composer-rainbow'
 
 /** 构建标识。 */
-const CLIENT_BUILD = '1.0.0 (standalone border)'
+const CLIENT_BUILD = '1.0.1 (standalone border)'
 
 /** 必需服务：slots 渲染接线 + locale 词典注册。 */
 export const inject = ['slots', 'locale']
