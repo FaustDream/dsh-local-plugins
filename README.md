@@ -24,7 +24,7 @@
   但本插件是独立实现：现有 `dsh-builtin-browser` 只有单一 profile、没有左侧入口、没有书签管理。
 - 两者可共存；本插件不修改 DSH 本体，也不改其他插件的代码。
 
-## 实现要点
+## 实现
 
 - **宿主半 `index.js`**
   - 在 `<DSH_HOME>/dsh-browser-hub/` 下维护 `state.json`（账号、书签、配置）。
