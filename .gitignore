@@ -1,0 +1,5 @@
+node_modules/
+*.tgz
+.DS_Store
+*.log
+# lib/ 是运行时产物，随仓库提交供直接安装，不忽略
