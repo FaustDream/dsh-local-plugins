@@ -26,11 +26,15 @@ try {
   Write-Log "watcher running; waiting for DSH Desktop to exit"
   $clear = 0
   while ($true) {
-    $p = @(Get-CimInstance Win32_Process -Filter "Name='DeepSeek Harness.exe'")
-    if ($p.Count -eq 0) { $clear++ } else { $clear = 0 }
+    # Wait for the visible DSH window, not every helper/background process.
+    $visible = @(Get-Process -Name 'DeepSeek Harness' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })
+    if ($visible.Count -eq 0) { $clear++ } else { $clear = 0 }
     if ($clear -ge 2) { break }
     Start-Sleep -Seconds 2
   }
+  Write-Log "DSH Desktop window closed; stopping helper processes"
+  Stop-Process -Name 'DeepSeek Harness' -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 2
   Write-Log "DSH Desktop exited; applying main-view patch"
   & node $install $app *>&1 | Tee-Object -FilePath $log -Append
   $code = $LASTEXITCODE
