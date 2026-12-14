@@ -114,26 +114,33 @@ window.__ModuleLoader__.load({
                 return fallback?.sessionId === sessionId ? fallback : undefined
               } catch { return undefined }
             }, 3000) ?? ready
-            // The DSH chrome owns the fullscreen button. Calling toggleFullscreen
-            // with a target captured from outside the sidebar is unreliable, so
-            // click the actual button exposed by the mounted right sidebar.
-            const clickFullscreenButton = () => {
-              const labels = new Set(['全屏', 'Fullscreen'])
-              const buttons = document.querySelectorAll?.('button,[role="button"]') ?? []
-              for (const button of buttons) {
-                const label = button.getAttribute?.('aria-label') ?? button.title ?? ''
-                if (labels.has(label)) {
-                  button.click?.()
-                  return true
+            // Make the frame itself full first; the sidebar's own syncPresentation
+            // can then report the same state instead of collapsing it again.
+            try { layout.openRightbar?.(true, true) } catch {}
+            // The authoritative per-Session mode must also be fullscreen.
+            // Capture the target after focusing (before focusing it is stale).
+            const ensureFullscreen = async () => {
+              for (let attempt = 0; attempt < 6; attempt++) {
+                let mode = sidebar.mountedSurface?.()?.layout?.mode
+                if (mode === 'fullscreen') return true
+                let target
+                try {
+                  target = sidebar.commandTarget?.(document.activeElement ?? document.body)
+                    ?? sidebar.commandTarget?.(document.body)
+                } catch {}
+                if (target === undefined || sidebar.isTargetCurrent?.(target) === false) {
+                  await new Promise(resolve => setTimeout(resolve, 100))
+                  continue
                 }
+                try { sidebar.toggleFullscreen(target) } catch {}
+                mode = sidebar.mountedSurface?.()?.layout?.mode
+                if (mode === 'fullscreen') return true
+                try { layout.openRightbar?.(true, true) } catch {}
+                await new Promise(resolve => setTimeout(resolve, 100))
               }
               return false
             }
-            await waitFor(() => clickFullscreenButton() ? true : undefined, 3000)
-            // Fallback for hosts that expose only the controller method.
-            if (sidebar.mountedSurface?.()?.layout?.mode !== 'fullscreen') {
-              try { sidebar.toggleFullscreen(ready) } catch {}
-            }
+            await ensureFullscreen()
 
           } catch (error) {
             if (!cancelled) setMessage(String(error?.message ?? error))
