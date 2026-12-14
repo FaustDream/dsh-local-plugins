@@ -1,6 +1,6 @@
 {
   "name": "dsh-browser-hub",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Left-nav browser hub: the whole area right of the sidebar is a web page. Minimal toolbar (back/forward/reload, address, bookmarks), per-account isolated browser storage.",
   "keywords": [
     "dsh",
@@ -28,6 +28,7 @@
     "docs",
     "icon.svg",
     "README.md",
+    "host",
     "tests"
   ],
   "dsh": {
@@ -53,6 +54,7 @@
   "scripts": {
     "test:client": "node tests/client.mjs",
     "test:routes": "node tests/routes.mjs",
-    "test": "node tests/client.mjs && node tests/routes.mjs"
+    "test:host-patch": "node tests/host-patch.mjs",
+    "test": "node tests/client.mjs && node tests/host-patch.mjs && node tests/routes.mjs"
   }
 }
