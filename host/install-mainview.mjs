@@ -17,6 +17,10 @@ const cliBackup = `${cliShim}.before-mainview`
 const MARKER = 'dsh-browser-hub: main-view patch'
 
 function assertClosed() {
+  if (process.env.DSH_MAINVIEW_SKIP_CLOSE_CHECK === '1') {
+    console.warn('warning: DSH close check skipped (test mode)')
+    return
+  }
   try {
     const output = execFileSync('powershell.exe', ['-NoProfile', '-Command',
       "Get-CimInstance Win32_Process -Filter \"Name='DeepSeek Harness.exe'\" | Select-Object -ExpandProperty ProcessId"],
@@ -43,7 +47,7 @@ function readAsarHeader(asar) {
 
 function extractAsar(asar, outDir) {
   const { fd, header, contentBase } = readAsarHeader(asar)
-  const unpackedRoot = `${asar}.unpacked`
+  const unpackedRoot = process.env.DSH_MAINVIEW_UNPACKED_ROOT ?? `${asar}.unpacked`
   let files = 0
   const walk = (node, prefix) => {
     for (const [name, entry] of Object.entries(node.files ?? {})) {
