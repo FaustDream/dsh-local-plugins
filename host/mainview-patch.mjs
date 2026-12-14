@@ -1,7 +1,24 @@
-export const MAIN_VIEW_PATCH_VERSION = '1.0.0'
+export const MAIN_VIEW_PATCH_VERSION = '1.1.0'
 
 const MAIN_IPC_ANCHOR = '\tbrowserOpenRequested: "dsh-desktop:browser-open-requested",\n\tdirectoryPick: "dsh-desktop:directory-pick",'
 const MAIN_IPC_INSERT = '\tbrowserOpenRequested: "dsh-desktop:browser-open-requested",\n\tmainViewAcquire: "dsh-desktop:main-view-acquire",\n\tmainViewNavigate: "dsh-desktop:main-view-navigate",\n\tmainViewBounds: "dsh-desktop:main-view-bounds",\n\tmainViewRelease: "dsh-desktop:main-view-release",\n\tmainViewOpenRequested: "dsh-desktop:main-view-open-requested",\n\tdirectoryPick: "dsh-desktop:directory-pick",'
+
+const MAIN_UA_MARKER = 'dsh-main-view-ua-v1';
+const MAIN_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36';
+
+export function normalizeMainViewBounds(value) {
+  if (typeof value !== 'object' || value === null) return undefined
+  const bounds = {}
+  for (const key of ['x', 'y', 'width', 'height']) {
+    const number = value[key]
+    if (typeof number !== 'number' || !Number.isFinite(number) || Math.abs(number) > 1e5) return undefined
+    bounds[key] = Math.round(number)
+  }
+  if (bounds.width < 0 || bounds.height < 0) return undefined
+  return bounds
+}
+
+export const MAIN_VIEW_UA = MAIN_UA
 
 const MAIN_CLASS_ANCHOR = '};\n//#endregion\n//#region ../../packages/util/values/lib/index.js'
 
@@ -55,6 +72,8 @@ var DesktopMainBrowserViews = class {
 \t\tconst ownerContents = owner.webContents;
 \t\tconst entry = { owner: ownerContents, window: owner, view, released: false, detach: () => {} };
 \t\tview.setBackgroundColor("#00000000");
+\t\t/* dsh-main-view-ua-v1: present a normal Chrome identity before first navigation. */
+\t\tview.webContents.setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36");
 \t\tview.setBounds({ x: 0, y: 0, width: 0, height: 0 });
 \t\towner.contentView.addChildView(view);
 \t\tview.webContents.setWindowOpenHandler(({ url, postBody }) => {
@@ -193,7 +212,13 @@ function replaceOnce(source, anchor, replacement, label) {
 }
 
 export function patchMainJs(source) {
-  if (source.includes('dsh-desktop:main-view-acquire')) return source
+  const uaAnchor = '\\t\\tview.setBackgroundColor("#00000000");'
+  const uaInsert = '\\t\\tview.setBackgroundColor("#00000000");\\n\\t\\t/* dsh-main-view-ua-v1: present a normal Chrome identity before first navigation. */\\n\\t\\tview.webContents.setUserAgent("' + MAIN_UA + '");'
+  if (source.includes(MAIN_UA_MARKER)) return source
+  if (source.includes('dsh-desktop:main-view-acquire')) {
+    if (source.includes(uaAnchor) === false) throw new Error('main ua: expected one anchor, found 0')
+    return source.replace(uaAnchor, uaInsert)
+  }
   let out = replaceOnce(source, MAIN_IPC_ANCHOR, MAIN_IPC_INSERT, 'main ipc')
   out = replaceOnce(out, MAIN_CLASS_ANCHOR, `};\n${MAIN_CLASS}//#endregion\n//#region ../../packages/util/values/lib/index.js`, 'main class')
   out = replaceOnce(out, MAIN_INSTANCE_ANCHOR, MAIN_INSTANCE_INSERT, 'main instance')
