@@ -14,10 +14,14 @@ function Write-Log($text) {
 }
 
 if (Test-Path -LiteralPath $marker) {
-  foreach ($name in @('DSH MainView Patch', 'DSH MainView Patch Logon')) {
-  Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
-}
-  exit 0
+  $installed = Get-Content -LiteralPath $marker -Raw | ConvertFrom-Json
+  if ($installed.version -eq '1.1.0') {
+    foreach ($name in @('DSH MainView Patch', 'DSH MainView Patch Logon')) {
+      Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
+    }
+    exit 0
+  }
+  Write-Log "older patch $($installed.version) found; will upgrade to 1.1.0"
 }
 if (Test-Path -LiteralPath $lock) { exit 0 }
 Set-Content -LiteralPath $lock -Value $PID
