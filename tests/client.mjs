@@ -1,10 +1,6 @@
 /**
- * Structural tests for the client half: registration, locale keys, render.
- *
- *   node tests/client.mjs
- *
- * Loads client.js against a minimal module loader and React stub, so it needs
- * neither a browser nor a running DSH.
+ * Structural tests for the client half: registration, locale keys, and the
+ * built-in-browser delegation path. No browser or running DSH required.
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -18,17 +14,14 @@ globalThis.window = { __ModuleLoader__: { load: module => { loaded = module } } 
 
 const React = {
   createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
-  useState: value => [typeof value === 'function' ? value() : value, () => {}],
   useEffect: () => {},
   useRef: value => ({ current: value }),
-  useCallback: fn => fn,
-  useMemo: fn => fn(),
+  useState: value => [typeof value === 'function' ? value() : value, () => {}],
 }
 const requireStub = id => {
   if (id === 'react') return React
   throw new Error(`unexpected require: ${id}`)
 }
-
 new Function('window', source)(globalThis.window)
 if (loaded === null) throw new Error('client.js did not call __ModuleLoader__.load')
 
@@ -44,8 +37,10 @@ const ctx = {
     inject: (_slot, fn) => { fn() },
     register: (options, component) => { slots.push({ options, component }); return () => {} },
   },
+  layout: { selectPanel: () => {} },
+  sidebarRight: { commandTarget: () => ({ sessionId: 's1', paneId: 'p1' }), openTabIn: () => {}, toggleFullscreen: () => {} },
+  uiSession: { adapter: { current: { getSnapshot: () => ({ key: 's1' }) } } },
 }
-
 const api = loaded.factory(requireStub)
 api.apply(ctx)
 
@@ -53,38 +48,29 @@ const results = []
 const check = (name, pass, extra = '') => results.push(`${pass ? 'PASS' : 'FAIL'} ${name}${extra ? ` — ${extra}` : ''}`)
 
 check('module id', loaded.id === 'dsh-browser-hub')
-check('injects slots and locale', JSON.stringify(api.inject) === JSON.stringify(['slots', 'locale']))
+check('injects layout and sidebar services', ['layout', 'sidebarRight', 'uiSession'].every(k => api.inject.includes(k)))
 check('registers two slots', slots.length === 2, String(slots.length))
-
 const main = slots.find(s => s.options.name === 'main')
 const nav = slots.find(s => s.options.name === 'sidebar.panellist')
-check('main slot key', main?.options.key === 'browser-hub', String(main?.options.key))
-check('nav slot id', nav?.options.id === 'browser-hub', String(nav?.options.id))
-check('nav exposes a label function', typeof nav?.options.label === 'function')
+check('main slot key', main?.options.key === 'browser-hub')
+check('nav slot id', nav?.options.id === 'browser-hub')
 check('both slots have components', typeof main?.component === 'function' && typeof nav?.component === 'function')
 
 const zh = locales.find(l => l.ns === 'browser-hub')?.dict?.zh ?? {}
 const en = locales.find(l => l.ns === 'browser-hub')?.dict?.en ?? {}
 const used = [...source.matchAll(/\bt\('([^']+)'\)/g)].map(m => m[1])
-check('every t() key exists in zh', used.every(k => k in zh), [...new Set(used)].filter(k => !(k in zh)).join(','))
-check('every t() key exists in en', used.every(k => k in en), [...new Set(used)].filter(k => !(k in en)).join(','))
+check('every t() key exists in zh', used.every(k => k in zh))
+check('every t() key exists in en', used.every(k => k in en))
 check('zh and en key sets match', JSON.stringify(Object.keys(zh).sort()) === JSON.stringify(Object.keys(en).sort()))
 
-try {
-  const outer = main.component({ sessionId: 'test', t: key => zh[key] ?? key })
-  const panel = typeof outer.type === 'function' ? outer.type(outer.props) : outer
-  check('panel renders', panel?.type === 'div')
-  check('panel is a full-size shell', panel?.props?.className === 'bh-shell', String(panel?.props?.className))
-  check('toolbar present', panel.children.some(c => c?.props?.className === 'bh-bar'))
-  const wrap = panel.children.find(c => c?.props?.className === 'bh-wrap')
-  check('viewport present', wrap?.children.some(c => c?.props?.className === 'bh-viewport') === true)
-} catch (error) {
-  check('panel renders', false, String(error?.message ?? error))
-}
+check('returns to Conversation before opening browser', source.includes('layout.selectPanel(null)'))
+check('opens built-in browser tab with URL', source.includes("openTabIn(target.sessionId, 'browser', { params: { url }"))
+check('makes rightbar fullscreen', source.includes('sidebar.toggleFullscreen(ready)'))
+check('does not create a DOM webview', !source.includes("createElement('webview')"))
 
-check('guest gets explicit pixel sizing', source.includes('syncBounds') && source.includes('getBoundingClientRect'))
-check('guest resize is observed', source.includes('ResizeObserver'))
-check('observer is disconnected on release', source.includes('guestObserverRef.current?.disconnect()'))
+const outer = main.component({ t: key => zh[key] ?? key })
+const panel = typeof outer.type === 'function' ? outer.type(outer.props) : outer
+check('panel renders', panel?.type === 'div')
 
 console.log(results.join('\n'))
 process.exitCode = results.some(r => r.startsWith('FAIL')) ? 1 : 0
