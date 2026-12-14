@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "File to conversation",
+    "description": "Adds an \"Add to conversation\" item to the dsh-better-sidebar file tree right-click menu, inserting a file or folder into the current session's composer as an @ reference.",
+    "detail": "docs/DETAIL.md"
+  }
+}

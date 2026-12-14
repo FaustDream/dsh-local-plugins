@@ -1,0 +1,32 @@
+{
+  "name": "dsh-sidebar-tidy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Collapse the sidebar workspace region and the plugin panel rows into single one-click toggles.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "README.md",
+    "icon.svg"
+  ]
+}

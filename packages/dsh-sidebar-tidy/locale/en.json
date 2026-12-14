@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Sidebar tidy",
+    "description": "One-click collapse/expand for the whole workspace region and the plugin panel rows, with default states in Settings.",
+    "detail": "docs/DETAIL.md"
+  }
+}

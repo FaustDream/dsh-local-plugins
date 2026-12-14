@@ -1,0 +1,8 @@
+{
+  "meta": {
+    "title": "Browser hub",
+    "description": "Left-nav browser hub: opening it makes the whole area right of the sidebar a web page, with a toolbar of only back/forward/reload, an address bar and bookmarks.",
+    "detail": "docs/DETAIL.md"
+  },
+  "panel": "Browser hub"
+}
