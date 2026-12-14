@@ -14,8 +14,14 @@
 node host/install-mainview.mjs
 ```
 
-也可以直接双击 `host/install-when-closed.cmd`：它会等你关闭 DSH，
-自动打补丁、启动 DSH，并把过程写到 `host/install-watch.log`。
+也可以直接双击 `host/install-when-closed.cmd`：它只等**可见的 DSH 主窗口**关闭，
+随后清理残留 helper、自动打补丁、启动 DSH，并把过程写到 `host/install-watch.log`。
+
+验证是否装好：
+
+```sh
+cat "C:/Users/Lynn/AppData/Local/Programs/DeepSeek Harness/resources/app/dsh-mainview-patch.json"
+```
 
 它会把 `resources/app.asar` 解包到 `resources/app`，把原归档改名为
 `app.asar.before-mainview`，并备份 `lib/main.js`、`lib/preload-app.cjs` 与 CLI 启动脚本。
