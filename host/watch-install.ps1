@@ -1,28 +1,48 @@
 $ErrorActionPreference = 'Stop'
-$root = 'D:\DSH插件\dsh-browser-hub'
+$root = Split-Path -Parent $PSScriptRoot
 $log = Join-Path $root 'host\install-watch.log'
 $done = Join-Path $root 'host\install-watch.done'
+$lock = Join-Path $root 'host\install-watch.lock'
+$marker = 'C:\Users\Lynn\AppData\Local\Programs\DeepSeek Harness\resources\app\dsh-mainview-patch.json'
 $install = Join-Path $root 'host\install-mainview.mjs'
 $app = 'C:\Users\Lynn\AppData\Local\Programs\DeepSeek Harness'
 $exe = Join-Path $app 'DeepSeek Harness.exe'
+$task = 'DSH MainView Patch'
+
 function Write-Log($text) {
-  $line = "$(Get-Date -Format o) $text"
-  Add-Content -LiteralPath $log -Value $line
+  Add-Content -LiteralPath $log -Value "$(Get-Date -Format o) $text"
 }
-Set-Content -LiteralPath $log -Value "watcher started; waiting for DSH Desktop to exit"
-$clear = 0
-while ($true) {
-  $p = @(Get-CimInstance Win32_Process -Filter "Name='DeepSeek Harness.exe'")
-  if ($p.Count -eq 0) { $clear++ } else { $clear = 0 }
-  if ($clear -ge 3) { break }
-  Start-Sleep -Seconds 2
+
+if (Test-Path -LiteralPath $marker) {
+  foreach ($name in @('DSH MainView Patch', 'DSH MainView Patch Logon')) {
+  Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
 }
-Write-Log "DSH Desktop exited; applying main-view patch"
-& node $install $app *>&1 | Tee-Object -FilePath $log -Append
-$code = $LASTEXITCODE
-Write-Log "installer exit code $code"
-if ($code -eq 0 -and (Test-Path -LiteralPath $exe)) {
-  Start-Process -FilePath $exe
-  Write-Log "DSH Desktop restarted"
+  exit 0
 }
-Set-Content -LiteralPath $done -Value "exit=$code"
+if (Test-Path -LiteralPath $lock) { exit 0 }
+Set-Content -LiteralPath $lock -Value $PID
+try {
+  if (-not (Test-Path -LiteralPath $log)) { Set-Content -LiteralPath $log -Value "watcher started" }
+  Write-Log "watcher running; waiting for DSH Desktop to exit"
+  $clear = 0
+  while ($true) {
+    $p = @(Get-CimInstance Win32_Process -Filter "Name='DeepSeek Harness.exe'")
+    if ($p.Count -eq 0) { $clear++ } else { $clear = 0 }
+    if ($clear -ge 2) { break }
+    Start-Sleep -Seconds 2
+  }
+  Write-Log "DSH Desktop exited; applying main-view patch"
+  & node $install $app *>&1 | Tee-Object -FilePath $log -Append
+  $code = $LASTEXITCODE
+  Write-Log "installer exit code $code"
+  if ($code -eq 0 -and (Test-Path -LiteralPath $exe)) {
+    Start-Process -FilePath $exe
+    Write-Log "DSH Desktop restarted"
+  }
+  Set-Content -LiteralPath $done -Value "exit=$code"
+} finally {
+  Remove-Item -LiteralPath $lock -Force -ErrorAction SilentlyContinue
+}
+foreach ($name in @('DSH MainView Patch', 'DSH MainView Patch Logon')) {
+  Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
+}
