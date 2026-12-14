@@ -12,6 +12,7 @@ let effects = []
 let loaded = null
 globalThis.window = { __ModuleLoader__: { load: module => { loaded = module } } }
 let fullscreen = false
+let openRightbar = ''
 globalThis.document = {
   body: {},
   activeElement: {},
@@ -48,6 +49,7 @@ const ctx = {
     register: (options, component) => { slots.push({ options, component }); return () => {} },
   },
   layout: {
+    openRightbar: (track, full) => { openRightbar = `${track},${full}`; calls.push(['openRightbar', track, full]) },
     selectPanel: id => { calls.push(['selectPanel', id]); mounted = id === null },
   },
   sidebarRight: {
@@ -63,7 +65,8 @@ const ctx = {
       ? { sessionId: 's1', paneId: 'p1', tabId: 'tab1' }
       : undefined,
     mountedSurface: () => ({ layout: { mode: fullscreen ? 'fullscreen' : 'push' } }),
-    toggleFullscreen: target => calls.push(['toggleFullscreen', target.tabId]),
+    isTargetCurrent: () => true,
+    toggleFullscreen: target => { calls.push(['toggleFullscreen', target.tabId]); fullscreen = true },
   },
   uiSession: { adapter: { current: { getSnapshot: () => ({ key: 's1' }) } } },
   sessions: { list: { getSnapshot: () => ({ byId: { s1: { id: 's1', retainedBy: { mainView: 1 } } } }) } },
@@ -105,6 +108,7 @@ while (!calls.some(([name]) => name === 'toggleFullscreen') && Date.now() < dead
 check('opens the built-in browser with homepage', calls.some(([name, session, kind, url]) => name === 'openTabIn' && session === 's1' && kind === 'browser' && url === 'https://www.google.com/'))
 check('returns to Conversation before revealing', calls.some(([name, id]) => name === 'selectPanel' && id === null))
 check('makes rightbar fullscreen', fullscreen)
+check('opens frame rightbar fullscreen', openRightbar === 'true,true')
 check('focuses the browser tab', calls.some(([name, id]) => name === 'focus' && id === 'tab1'))
 
 console.log(results.join('\n'))
