@@ -2,20 +2,30 @@
 
 左侧栏的浏览器中心：点一下，左侧栏保留，其余区域变成全屏网页。
 
-实现方式：不再自绘 `<webview>`，而是调用内置浏览器插件
-（`dsh-builtin-browser`）在右侧栏创建原生网页视图，再把它切到全屏。
-这样网页高度由 DSH 宿主自己管理，不会只显示上半部分。
+实现方式：给 DSH 桌面宿主打一个最小补丁，暴露 `dshDesktop.browser.mainViews`。
+插件在 `main` 插槽里放一个占位区域，宿主创建原生 `WebContentsView`，
+插件按占位区域的真实矩形持续同步边界。网页完全由宿主合成，铺满左侧栏之外的区域。
 
-## 依赖
+## 宿主补丁
 
-必须先安装并启用 `dsh-builtin-browser`。安装后需要重启一次 DSH，
-让它的 bundle patch 和桌面宿主补丁生效。
+当前 DSH 版本：`0.2.2-rc.5`。补丁安装必须在 DSH 完全退出后、从外部终端执行：
+
+```sh
+node host/install-mainview.mjs
+```
+
+也可以直接双击 `host/install-when-closed.cmd`：它会等你关闭 DSH，
+自动打补丁、启动 DSH，并把过程写到 `host/install-watch.log`。
+
+它会把 `resources/app.asar` 解包到 `resources/app`，把原归档改名为
+`app.asar.before-mainview`，并备份 `lib/main.js`、`lib/preload-app.cjs` 与 CLI 启动脚本。
+卸载用 `node host/restore-mainview.mjs`。
 
 ## 用法
 
-1. 左侧栏点「浏览器中心」。
-2. 面板会先回到当前会话，再打开浏览器页签并切全屏。
-3. 之后用内置浏览器自己的地址栏、前进后退和收藏。
+1. 安装宿主补丁并重启 DSH。
+2. 左侧栏点「浏览器中心」。
+3. 地址栏输入网址回车；工具栏只有后退、前进、刷新、地址和收藏。
 
 ## 能力
 
