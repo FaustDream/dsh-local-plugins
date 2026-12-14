@@ -62,43 +62,79 @@ window.__ModuleLoader__.load({
               setMessage(t('unavailable'))
               return
             }
-            // A global main panel hides the Session from sidebarRight. Return to
-            // the Conversation so the browser tab has a mounted session surface.
-            layout.selectPanel(null)
-            const target = await waitFor(() => {
-              try { return sidebar.commandTarget(document.body) } catch { return undefined }
-            })
-            if (cancelled || target === undefined) {
+            // A global main panel hides the Session from sidebarRight. Read the
+            // Session id from uiSession first; commandTarget() is not available
+            // until the Conversation is shown again.
+            const currentKey = ctx.uiSession?.adapter?.current?.getSnapshot?.().key
+            const byMain = Object.values(ctx.sessions?.list?.getSnapshot?.().byId ?? {})
+              .find(candidate => (candidate.retainedBy?.mainView ?? 0) > 0)?.id
+            const sessionId = currentKey ?? byMain
+            if (sessionId === undefined) {
               setMessage(t('noSession'))
               return
             }
-            const placed = await waitFor(() => {
-              try {
-                sidebar.openTabIn(target.sessionId, 'browser', { params: { url }, revealIfOpened: false })
-                return true
-              } catch { return undefined }
-            }, 3000)
-            if (cancelled || placed === undefined) {
+            // openTabIn uses the stored Session surface, not the mounted one,
+            // so it must happen before selectPanel(null) unmounts this panel.
+            if (typeof sidebar.openTabIn !== 'function' || typeof sidebar.tabsIn !== 'function') {
               setMessage(t('noBrowser'))
               return
             }
+            sidebar.openTabIn(sessionId, 'browser', { params: { url }, revealIfOpened: false })
             const tab = await waitFor(() => {
               try {
-                const open = [...sidebar.tabsIn(target.sessionId)].filter(entry => entry.kind === 'browser')
+                const open = Array.from(sidebar.tabsIn(sessionId)).filter(entry => entry.kind === 'browser')
                 return open[open.length - 1]
               } catch { return undefined }
-            })
-            if (cancelled || tab === undefined) return
-            if (!sidebar.isExpanded()) sidebar.toggleExpanded()
-            sidebar.focus(tab.id)
-            await delay(120)
-            const ready = await waitFor(() => {
-              try { return sidebar.commandTarget(document.body) } catch { return undefined }
-            })
+            }, 3000)
+            if (cancelled || tab === undefined) {
+              setMessage(t('noBrowser'))
+              return
+            }
+            // Now return to the Conversation so this Session's rightbar is
+            // mounted, then reveal and focus the browser tab.
+            layout.selectPanel(null)
+            let ready = await waitFor(() => {
+              try {
+                const candidate = sidebar.commandTarget(document.body)
+                return candidate?.sessionId === sessionId ? candidate : undefined
+              } catch { return undefined }
+            }, 3000)
             if (cancelled || ready === undefined) return
-            // Fullscreen makes the right-side bar cover the main column: left
-            // navigation stays, everything else becomes the web page.
-            sidebar.toggleFullscreen(ready)
+            try {
+              if (sidebar.isExpanded?.() === false) sidebar.toggleExpanded()
+              sidebar.focus(tab.id)
+            } catch {}
+            ready = await waitFor(() => {
+              try {
+                for (const element of [document.activeElement, document.body]) {
+                  const candidate = sidebar.commandTarget(element)
+                  if (candidate?.sessionId === sessionId && candidate.tabId === tab.id) return candidate
+                }
+                const fallback = sidebar.commandTarget(document.body)
+                return fallback?.sessionId === sessionId ? fallback : undefined
+              } catch { return undefined }
+            }, 3000) ?? ready
+            // The DSH chrome owns the fullscreen button. Calling toggleFullscreen
+            // with a target captured from outside the sidebar is unreliable, so
+            // click the actual button exposed by the mounted right sidebar.
+            const clickFullscreenButton = () => {
+              const labels = new Set(['全屏', 'Fullscreen'])
+              const buttons = document.querySelectorAll?.('button,[role="button"]') ?? []
+              for (const button of buttons) {
+                const label = button.getAttribute?.('aria-label') ?? button.title ?? ''
+                if (labels.has(label)) {
+                  button.click?.()
+                  return true
+                }
+              }
+              return false
+            }
+            await waitFor(() => clickFullscreenButton() ? true : undefined, 3000)
+            // Fallback for hosts that expose only the controller method.
+            if (sidebar.mountedSurface?.()?.layout?.mode !== 'fullscreen') {
+              try { sidebar.toggleFullscreen(ready) } catch {}
+            }
+
           } catch (error) {
             if (!cancelled) setMessage(String(error?.message ?? error))
           }
@@ -121,7 +157,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'layout', 'sidebarRight', 'uiSession'],
+      inject: ['slots', 'locale', 'layout', 'sidebarRight', 'uiSession', 'sessions'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, {
           zh: {
