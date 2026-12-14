@@ -14,6 +14,8 @@
 
 每个 `packages/*` 目录都是独立的 DSH bundle，保留原有包名、版本号和插件行 id，避免影响已保存的设置和本地状态。
 
+三个原有 GitHub 仓库的提交历史已作为 `legacy/dsh-browser-hub`、`legacy/dsh-session-workspace-move`、`legacy/dsh-ui-composer-rainbow` 分支保存在本仓库。
+
 ## 安装
 
 在 DSH 的插件管理里选择“添加本地插件”，分别指向对应的 `packages/<name>` 目录；或者使用 `plugin_manager install_bundle` 指向同一路径。
