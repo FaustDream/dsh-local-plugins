@@ -13,9 +13,13 @@ const probe = async port => {
 }
 let origin = process.argv[2] ?? process.env.DSH_BASE
 if (!origin) {
-  for (const port of [14676, 6336, 1444]) { if (await probe(port)) { origin = `http://127.0.0.1:${port}`; break } }
+  for (const port of [5074, 14676, 6336, 1444]) { if (await probe(port)) { origin = `http://127.0.0.1:${port}`; break } }
 }
-const base = (origin ?? 'http://127.0.0.1:6336') + '/dsh-browser-hub'
+if (origin === undefined) {
+  console.log('SKIP route tests — no local DSH host responded')
+  process.exit(0)
+}
+const base = origin + '/dsh-browser-hub'
 
 const post = async payload => {
   const response = await fetch(`${base}/action`, {
