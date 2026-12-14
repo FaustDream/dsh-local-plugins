@@ -45,12 +45,17 @@ function createDesktopBrowserBridge() {
 const patchedMain = patchMainJs(main)
 const patchedPreload = patchPreload(preload)
 
-check('patch version', MAIN_VIEW_PATCH_VERSION === '1.0.0')
+check('patch version', MAIN_VIEW_PATCH_VERSION === '1.1.0')
 check('main adds IPC constants', patchedMain.includes('mainViewAcquire: "dsh-desktop:main-view-acquire"'))
 check('main adds view class', patchedMain.includes('var DesktopMainBrowserViews = class'))
 check('main instantiates views', patchedMain.includes('new DesktopMainBrowserViews'))
 check('main adds handlers', patchedMain.includes('ipcMain.handle(DESKTOP_IPC.mainViewBounds'))
 check('main is idempotent', patchMainJs(patchedMain) === patchedMain)
+check('main injects Chrome UA before navigation', (() => {
+  const ua = patchedMain.indexOf('setUserAgent("Mozilla/5.0')
+  const nav = patchedMain.indexOf('loadURL(')
+  return ua > -1 && nav > -1 && ua < nav
+})())
 check('preload adds IPC constants', patchedPreload.includes('mainViewAcquire: "dsh-desktop:main-view-acquire"'))
 check('preload adds bridge helper', patchedPreload.includes('function createDesktopMainViewsBridge()'))
 check('preload exposes mainViews', patchedPreload.includes('mainViews: createDesktopMainViewsBridge()'))
