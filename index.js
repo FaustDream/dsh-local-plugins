@@ -204,6 +204,7 @@ function stateView(state, registry) {
     bookmarks: state.bookmarks,
     activeProfileId: state.activeProfileId,
     homepage: state.homepage,
+    lastLayout,
   }
 }
 
@@ -238,6 +239,7 @@ async function handle(request, response, store, registry) {
         profilesDir: profilesDir(),
         detectedBrowser: detectBrowser(undefined),
         running: state.profiles.filter(p => registry.running(p.id)).map(p => p.id),
+        lastLayout,
       },
     })
     return
@@ -252,6 +254,28 @@ async function handle(request, response, store, registry) {
   }
 
   const action = typeof body.action === 'string' ? body.action : ''
+
+  if (action === 'layout-report') {
+    const pick = (key) => typeof body[key] === 'number' && Number.isFinite(body[key]) ? Math.round(body[key] * 10) / 10 : null
+    lastLayout = {
+      at: Date.now(),
+      innerWidth: pick('innerWidth'),
+      innerHeight: pick('innerHeight'),
+      panelTop: pick('panelTop'),
+      panelHeight: pick('panelHeight'),
+      hostTop: pick('hostTop'),
+      hostHeight: pick('hostHeight'),
+      shellHeight: pick('shellHeight'),
+      webviewHeight: pick('webviewHeight'),
+      webviewAttr: typeof body.webviewAttr === 'string' ? body.webviewAttr : null,
+    }
+    try {
+      await mkdir(rootDir(), { recursive: true })
+      await writeFile(path.join(rootDir(), 'layout.json'), `${JSON.stringify(lastLayout, null, 2)}\n`, 'utf8')
+    } catch {}
+    json(response, 200, { ok: true })
+    return
+  }
 
   if (action === 'activate') {
     if (typeof body.profileId !== 'string') { json(response, 400, { ok: false, error: 'profileId required' }); return }
@@ -332,7 +356,8 @@ async function handle(request, response, store, registry) {
 }
 
 export function apply(ctx) {
-  const store = new StateStore()
+  let lastLayout = null
+const store = new StateStore()
   const registry = new ProcessRegistry()
 
   ctx.effect(() => () => registry.dispose(), 'browser-hub: processes')
