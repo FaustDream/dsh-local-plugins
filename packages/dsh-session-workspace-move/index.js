@@ -16,7 +16,7 @@ import {
 } from 'node:fs/promises'
 
 export const name = 'dsh-session-workspace-move'
-export const inject = ['tools', 'commands', 'workspaceRegistry', 'sessionPersistence', 'sessions']
+export const inject = ['tools', 'commands', 'workspaceRegistry', 'sessionPersistence', 'sessions', 'agents']
 
 const ZSTD_MAGIC = 0xfd2fb528
 const CHECKSUM_OPTIONS = {
@@ -189,6 +189,8 @@ export function apply(ctx, config = {}) {
     const sessions = snapshots.slice(0, historyLimit).map((snapshot) => {
       const header = snapshot.header
       const owner = workspaces.find((workspace) => samePath(workspace.path, header.cwd))
+      const resident = ctx.sessions.get(header.id) !== undefined
+      const running = ctx.agents?.get?.(header.id)?.status === 'running'
       return {
         id: String(header.id),
         cwd: header.cwd ?? null,
@@ -196,7 +198,9 @@ export function apply(ctx, config = {}) {
         bytes: snapshot.sizeBytes ?? null,
         location: snapshot.location?.path ?? null,
         workspaceId: owner?.id ?? null,
-        live: ctx.sessions.get(header.id) !== undefined,
+        live: resident,
+        running,
+        state: running ? 'running' : resident ? 'resident' : 'cold',
       }
     })
     return {
@@ -230,6 +234,38 @@ export function apply(ctx, config = {}) {
     return workspace
   }
 
+  /** DSH has two distinct facts: a turn actively running, and a Session still resident in memory. */
+  function sessionState(sessionId) {
+    const resident = ctx.sessions.get(sessionId) !== undefined
+    const running = ctx.agents?.get?.(sessionId)?.status === 'running'
+    return { resident, running, state: running ? 'running' : resident ? 'resident' : 'cold' }
+  }
+
+  /**
+   * "Freeze" a session: cancel a running turn so its Agent goes idle. This does NOT
+   * make the session cold — DSH keeps the Session resident until its owner fiber
+   * unloads (close its tab / disconnect). Only a cold session can be file-moved.
+   */
+  function freezeSession({ sessionId }) {
+    if (typeof sessionId !== 'string' || sessionId === '') throw new Error('缺少 sessionId')
+    const agent = ctx.agents?.get?.(sessionId)
+    if (agent === undefined) {
+      const state = sessionState(sessionId)
+      if (state.state === 'cold') return { changed: false, sessionId, state: 'cold', reason: 'coldAlready' }
+      return { changed: false, sessionId, state: state.state, reason: 'noLiveAgent' }
+    }
+    const wasRunning = agent.status === 'running'
+    if (wasRunning) agent.cancel({ kind: 'user' }, { keepInbox: true })
+    const after = sessionState(sessionId)
+    return {
+      changed: wasRunning,
+      sessionId,
+      state: after.state,
+      reason: wasRunning ? 'turnCancelled' : 'idleAlready',
+      note: '停止运行中的任务不会让会话变冷；关闭该会话的标签页或断开连接后它才会脱离内存。',
+    }
+  }
+
   async function moveSession({ sessionId, target, createGroup: allowCreate = false }) {
     return enqueue(async () => {
       if (typeof sessionId !== 'string' || sessionId === '') throw new Error('缺少 sessionId')
@@ -244,8 +280,12 @@ export function apply(ctx, config = {}) {
       if (samePath(fromCwd, destination.path)) {
         return { changed: false, sessionId, workspaceId: String(destination.id), cwd: destination.path }
       }
-      if (ctx.sessions.get(sessionId) !== undefined) {
-        throw new Error('会话正在运行；请先结束或切换后再移动（仅支持冷会话）')
+      const state = sessionState(sessionId)
+      if (state.running) {
+        throw new Error('会话正在执行任务：Agent 有运行中的轮次。可先冻结（取消轮次），再关闭该会话标签页使其变冷后移动')
+      }
+      if (state.resident) {
+        throw new Error('会话仍驻留在内存中（已打开或后台占用），不是冷会话；请先关闭该会话的标签页或断开连接使其变冷后再移动')
       }
       const sourceFile = snapshot.location?.path
       if (typeof sourceFile !== 'string' || sourceFile === '') {
@@ -373,8 +413,8 @@ export function apply(ctx, config = {}) {
       properties: {
         action: {
           type: 'string',
-          enum: ['list', 'create_group', 'move'],
-          description: 'list=列出会话与工作区；create_group=创建虚拟分组；move=移动会话。',
+          enum: ['list', 'create_group', 'move', 'freeze'],
+          description: 'list=列出会话与工作区；create_group=创建虚拟分组；move=移动冷会话；freeze=取消会话运行中的轮次（不会使其变冷）。',
         },
         sessionId: { type: 'string', description: 'move 时要移动的会话 id。' },
         target: { type: 'string', description: '目标工作区 id、标题或虚拟分组名。' },
@@ -393,6 +433,9 @@ export function apply(ctx, config = {}) {
         const workspace = await createGroup(args.name)
         return { created: true, workspace: workspaceView(workspace) }
       }
+      if (args.action === 'freeze') {
+        return freezeSession({ sessionId: args.sessionId })
+      }
       if (args.action === 'move') {
         return await moveSession({
           sessionId: args.sessionId,
@@ -407,8 +450,8 @@ export function apply(ctx, config = {}) {
 
   const disposeCommand = ctx.commands.register({
     name: 'session-move',
-    description: '列出工作区/会话、创建虚拟分组，或把会话移到另一个工作区',
-    input: { hint: '<list|group <name>|to <sessionId> <workspaceId|groupName>>' },
+    description: '列出工作区/会话、创建虚拟分组、冻结会话轮次，或把冷会话移到另一个工作区',
+    input: { hint: '<list|group <name>|freeze <sessionId>|to <sessionId> <workspaceId|groupName>>' },
     recordInput: false,
     handler: async ({ rawInput }) => {
       const input = rawInput.trim()
@@ -427,6 +470,8 @@ export function apply(ctx, config = {}) {
               target: payload.target,
               createGroup: payload.createGroup === true,
             })
+          } else if (payload.action === 'freeze') {
+            result = freezeSession({ sessionId: payload.sessionId })
           } else {
             result = await list()
           }
@@ -437,6 +482,8 @@ export function apply(ctx, config = {}) {
             result = { created: true, workspace: workspaceView(workspace) }
           } else if (verb === 'to') {
             result = await moveSession({ sessionId: rest[0], target: rest.slice(1).join(' ') })
+          } else if (verb === 'freeze') {
+            result = freezeSession({ sessionId: rest[0] })
           } else {
             result = await list()
           }

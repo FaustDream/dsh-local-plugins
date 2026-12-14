@@ -2,6 +2,22 @@
 
 DSH 插件：把**冷会话**从一个工作区移动到另一个工作区或虚拟分组文件夹。
 
+## 什么叫「冷会话」
+
+移动会改写磁盘上的会话日志目录和持久化表头，因此只有在 DSH 内存中**不驻留**的会话才能安全移动。DSH 里有两个容易混淆的状态：
+
+| 状态 | 含义 | 能否移动 |
+| --- | --- | --- |
+| `running` | Agent 有正在执行的轮次 | 不能 |
+| `resident` | 任务已停，但会话仍驻留内存（标签页还开着、或被后台引用） | 不能 |
+| `cold` | 内存里没有该会话，数据只在磁盘上 | 可以 |
+
+插件列表里会把每个会话标成上述三态之一。「会话正在运行」这个旧提示其实混了前两种状态：一个任务已结束、但标签页仍打开的会话，也会被当成「运行中」而拒绝。
+
+**怎样得到冷会话**：关闭该会话的标签页、断开对应客户端连接，或重启 DSH；会话从内存卸载后即变冷。归档会话只是把它从分组隐藏，并不会让它脱离内存，因此仍不能移动。
+
+**「冻结」做什么**：`freeze`（冻结任务）会取消该会话正在执行的轮次，让它从 `running` 变成 `resident`。它**不会**让会话变冷——取消轮次后仍需关闭标签页/断开连接。这是 DSH 公开 API 能做到的极限：插件无法强制卸载一个不属于自己的会话；真正负责卸载的是创建/恢复该会话的调用方（会话自己的标签页 fiber）。
+
 ## 它解决什么
 
 DSH 的会话归属由两件事共同决定：会话日志第一行的 `cwd` 表头，以及工作区注册表里的 `sessionIds`。
@@ -44,20 +60,22 @@ DSH 的会话归属由两件事共同决定：会话日志第一行的 `cwd` 表
 
 ### 模型工具
 
-- `session_move(action: "list")` 列出工作区、会话和虚拟分组根目录。
+- `session_move(action: "list")` 列出工作区、会话和虚拟分组根目录；每个会话带 `state`（`running` / `resident` / `cold`）。
 - `session_move(action: "create_group", name)` 创建虚拟分组。
-- `session_move(action: "move", sessionId, target, createGroup?)` 移动会话。
+- `session_move(action: "freeze", sessionId)` 取消会话运行中的轮次（不会使其变冷）。
+- `session_move(action: "move", sessionId, target, createGroup?)` 移动冷会话。
 
 ### 命令
 
 - `/session-move list`
 - `/session-move group <名称>`
+- `/session-move freeze <sessionId>`
 - `/session-move to <sessionId> <workspaceId|工作区标题|分组名>`
 - `/session-move {"action":"move","sessionId":"…","target":"…","createGroup":true}`
 
 ## 安全边界
 
-- 只移动**冷会话**：当前打开或有运行中 Agent 的会话会被拒绝。
+- 只移动**冷会话**：有运行中轮次的会话，以及任务已停但仍驻留内存的会话，都会被拒绝。
 - 移动前把原日志复制为 `.bak-session-move-<时间>`；失败时尝试回滚目录、表头和工作区归属。
 - 只改写持久化的第一行会话头 `cwd` 与所在目录，不重写任何历史事件；压缩日志按 Zstandard 帧分别处理，保留事件帧原始字节。
 - 每次成功移动在会话存储根目录追加 `session-workspace-move-audit.jsonl` 审计记录。

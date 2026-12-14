@@ -178,7 +178,8 @@ window.__ModuleLoader__.load({
       const executorId = liveIds.find((id) => (byId[id]?.retainedBy?.mainView ?? 0) > 0)
         ?? liveIds[0]
         ?? sessionId
-      const isLive = (byId[sessionId]?.retainedBy?.mainView ?? 0) > 0
+      const row = byId[sessionId]
+      const isLive = row?.running === true || (row?.retainedBy?.mainView ?? 0) > 0
       useEffect(() => () => endDrag(), [])
       if (isLive) return null
       return h('button', {
@@ -562,10 +563,11 @@ window.__ModuleLoader__.load({
         }))
       }, [data, t])
 
-      const selectedLive = useMemo(
-        () => (data?.sessions ?? []).find((session) => session.id === sessionId)?.live === true,
+      const selected = useMemo(
+        () => (data?.sessions ?? []).find((session) => session.id === sessionId),
         [data, sessionId],
       )
+      const selectedState = selected?.state ?? (selected?.live ? 'resident' : 'cold')
 
       useEffect(() => {
         if (executorId !== '' || availableSessionIds.length === 0) return
@@ -621,13 +623,45 @@ window.__ModuleLoader__.load({
         }
       }
 
+      async function freeze() {
+        if (!sessionId.trim()) {
+          setMessage({ kind: 'error', text: t('moveRequired') })
+          return
+        }
+        setBusy(true)
+        setMessage({ kind: 'info', text: '' })
+        try {
+          const payload = JSON.stringify({ action: 'freeze', sessionId: sessionId.trim() })
+          const result = await run(`/session-move ${payload}`)
+          await refresh(true)
+          const text = result.reason === 'turnCancelled'
+            ? t('frozen')
+            : result.reason === 'coldAlready'
+              ? t('coldAlready')
+              : result.reason === 'idleAlready'
+                ? t('idleAlready')
+                : result.reason === 'noLiveAgent'
+                  ? t('noLiveAgent')
+                  : t('frozen')
+          setMessage({ kind: 'info', text: `${text} · ${t(`state.${result.state ?? 'cold'}`)}` })
+        } catch (error) {
+          setMessage({ kind: 'error', text: error instanceof Error ? error.message : String(error) })
+        } finally {
+          setBusy(false)
+        }
+      }
+
       async function move() {
         if (!sessionId.trim() || !target) {
           setMessage({ kind: 'error', text: t('moveRequired') })
           return
         }
-        if (selectedLive) {
-          setMessage({ kind: 'error', text: t('liveRefused') })
+        if (selectedState === 'running') {
+          setMessage({ kind: 'error', text: t('runningRefused') })
+          return
+        }
+        if (selectedState === 'resident') {
+          setMessage({ kind: 'error', text: t('residentRefused') })
           return
         }
         setBusy(true)
@@ -715,8 +749,12 @@ window.__ModuleLoader__.load({
             disabled: busy || !executorId, onClick: () => void createGroup(),
           }, t('createGroup')),
           h('button', {
+            key: 'freeze', type: 'button', style: buttonStyle(false),
+            disabled: busy || !executorId || !sessionId.trim(), onClick: () => void freeze(),
+          }, t('freeze')),
+          h('button', {
             key: 'move', type: 'button', style: buttonStyle(true),
-            disabled: busy || !executorId || selectedLive,
+            disabled: busy || !executorId || selectedState !== 'cold',
             onClick: () => void move(),
           }, busy ? t('busy') : t('move')),
         ]),
@@ -733,12 +771,12 @@ window.__ModuleLoader__.load({
             style: {
               padding: '3px 0',
               cursor: 'pointer',
-              opacity: session.live ? 0.65 : 1,
+              opacity: session.state === 'cold' ? 1 : 0.6,
               overflowWrap: 'anywhere',
             },
             title: session.location ?? '',
             onClick: () => setSessionId(session.id),
-          }, `${session.id.slice(0, 8)} · ${session.cwd ?? t('noCwd')}${session.live ? ` · ${t('live')}` : ''}`))),
+          }, `${session.id.slice(0, 8)} · ${session.cwd ?? t('noCwd')} · ${t(`state.${session.state ?? (session.live ? 'resident' : 'cold')}`)}`))),
         ]),
       ])
     }
@@ -767,6 +805,16 @@ window.__ModuleLoader__.load({
             noSessions: '暂无列表数据，请先选择执行会话并点「刷新列表」。',
             noCwd: '无工作目录',
             live: '运行中',
+            runningRefused: '会话有运行中的任务，不能移动。请先点“冻结任务”取消任务，再关闭该会话标签页使其变冷。',
+            residentRefused: '会话仍驻留在内存中（不是冷会话）。请先关闭该会话的标签页或断开连接，再移动。',
+            freeze: '冻结任务',
+            frozen: '已取消运行中的任务',
+            coldAlready: '会话已是冷会话，无需冻结',
+            idleAlready: '会话当前空闲，没有运行中的任务可取消',
+            noLiveAgent: '没有运行中的 Agent，会话可能已是冷会话',
+            'state.running': '运行中',
+            'state.resident': '驻留内存（未变冷）',
+            'state.cold': '冷会话（可移动）',
             noSession: '请先在上方选择一个执行会话；命令需要它作为入口。',
             groupRequired: '请先填写虚拟分组名称。',
             moveRequired: '请选择会话和目标工作区。',
@@ -803,6 +851,16 @@ window.__ModuleLoader__.load({
             noSessions: 'No list data yet. Choose an executor session and click Refresh.',
             noCwd: 'no cwd',
             live: 'running',
+            runningRefused: 'This session has a running turn. Click Freeze to cancel it, then close the session tab so it becomes cold before moving.',
+            residentRefused: 'This session is still resident in memory (not cold). Close its tab or disconnect it before moving.',
+            freeze: 'Freeze turn',
+            frozen: 'Running turn cancelled',
+            coldAlready: 'The session is already cold; no freeze needed',
+            idleAlready: 'The session is idle; no running turn to cancel',
+            noLiveAgent: 'No live Agent; the session may already be cold',
+            'state.running': 'running',
+            'state.resident': 'resident (not cold)',
+            'state.cold': 'cold (movable)',
             noSession: 'Choose an executor session above; the command needs one as its entry point.',
             groupRequired: 'Enter a virtual group name first.',
             moveRequired: 'Choose a session and a target workspace.',
