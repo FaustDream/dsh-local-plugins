@@ -8,17 +8,42 @@ window.__ModuleLoader__.load({
     const NS = 'browser-hub'
     const PANEL_ID = 'browser-hub'
     const DEFAULT_HOMEPAGE = 'https://www.google.com/'
+    const LAST_URL_KEY = 'browser-hub:last-url'
+    const PROBE_TIMEOUT_MS = 3000
 
     function normalize(raw) {
       const value = String(raw ?? '').trim()
       if (value === '') return ''
-      if (/^about:blank(?:#.*)?$/i.test(value)) return 'about:blank'
-      if (/^[a-z][a-z0-9+.-]*:/i.test(value) && !/^https?:\/\//i.test(value)) return ''
       const candidate = /^https?:\/\//i.test(value) ? value : `https://${value}`
       try {
-        const parsed = new URL(candidate)
-        return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : ''
+        const url = new URL(candidate)
+        return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : ''
       } catch { return '' }
+    }
+
+    function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)) }
+
+    async function waitFor(probe, timeout, cancelled) {
+      const deadline = Date.now() + timeout
+      for (;;) {
+        if (cancelled()) return undefined
+        const found = probe()
+        if (found) return found
+        if (Date.now() >= deadline) return undefined
+        await delay(60)
+      }
+    }
+
+    function errorText(error, fallback) {
+      const code = error?.code ?? error?.data?.code
+      return code ? `${fallback} (${code})` : fallback
+    }
+
+    function getMainViews(win = globalThis.window) {
+      const api = win?.dshDesktop?.browser?.mainViews
+      if (api?.protocolVersion !== 1) return undefined
+      const required = ['acquire', 'navigate', 'setBounds', 'onOpenRequested', 'release']
+      return required.every(name => typeof api[name] === 'function') ? api : undefined
     }
 
     async function getState() {
@@ -29,166 +54,290 @@ window.__ModuleLoader__.load({
       return body.state
     }
 
-    function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)) }
+    async function postAction(payload) {
+      const response = await fetch('/dsh-browser-hub/action', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok || !body?.ok) throw new Error(body?.error ?? `action ${response.status}`)
+      return body.state
+    }
+
+    function currentSessionId(ctx) {
+      const live = ctx.uiSession?.adapter?.current?.getSnapshot?.().key
+      if (live !== undefined) return live
+      return Object.values(ctx.sessions?.list?.getSnapshot?.().byId ?? {})
+        .find(candidate => (candidate.retainedBy?.mainView ?? 0) > 0)?.id
+    }
+
+    function installBounds(bridge, lease, element, onError) {
+      let frame = 0
+      let disposed = false
+      let last = ''
+      const send = () => {
+        frame = 0
+        if (disposed || element == null || element.isConnected === false) return
+        const rect = element.getBoundingClientRect()
+        const bounds = {
+          x: Math.max(0, rect.left),
+          y: Math.max(0, rect.top),
+          width: Math.max(0, rect.width),
+          height: Math.max(0, rect.height),
+        }
+        const key = [bounds.x, bounds.y, bounds.width, bounds.height].join(',')
+        if (key === last) return
+        last = key
+        try {
+          const pending = bridge.setBounds(lease, bounds)
+          if (pending && typeof pending.catch === 'function') pending.catch(onError)
+        } catch (error) { onError(error) }
+      }
+      const queue = () => {
+        if (disposed || frame !== 0) return
+        frame = typeof requestAnimationFrame === 'function'
+          ? requestAnimationFrame(send)
+          : setTimeout(() => { frame = 0; send() }, 0)
+      }
+      const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(queue) : undefined
+      observer?.observe(element)
+      globalThis.window?.addEventListener?.('resize', queue)
+      globalThis.visualViewport?.addEventListener?.('resize', queue)
+      globalThis.visualViewport?.addEventListener?.('scroll', queue)
+      globalThis.document?.addEventListener?.('visibilitychange', queue)
+      queue()
+      return () => {
+        if (disposed) return
+        disposed = true
+        if (frame !== 0 && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)
+        observer?.disconnect()
+        globalThis.window?.removeEventListener?.('resize', queue)
+        globalThis.visualViewport?.removeEventListener?.('resize', queue)
+        globalThis.visualViewport?.removeEventListener?.('scroll', queue)
+        globalThis.document?.removeEventListener?.('visibilitychange', queue)
+      }
+    }
 
     function Panel({ ctx, t }) {
-      const [message, setMessage] = useState('')
-      const started = useRef(false)
+      const [address, setAddress] = useState('')
+      const [status, setStatus] = useState('')
+      const [bookmarks, setBookmarks] = useState([])
+      const [menuOpen, setMenuOpen] = useState(false)
+      const [canBack, setCanBack] = useState(false)
+      const [canForward, setCanForward] = useState(false)
+      const viewportRef = useRef(null)
+      const bridgeRef = useRef(null)
+      const leaseRef = useRef(null)
+      const historyRef = useRef([])
+      const indexRef = useRef(-1)
+
+      const syncNav = () => {
+        setCanBack(indexRef.current > 0)
+        setCanForward(indexRef.current >= 0 && indexRef.current < historyRef.current.length - 1)
+      }
+
+      const go = (raw, fromHistory = false) => {
+        const url = normalize(raw)
+        if (url === '') { setStatus(t('badUrl')); return }
+        const bridge = bridgeRef.current
+        const lease = leaseRef.current
+        if (bridge === null || lease === null) { setStatus(t('opening')); return }
+        try {
+          const pending = bridge.navigate(lease, url)
+          if (pending && typeof pending.catch === 'function') pending.catch(error => setStatus(errorText(error, t('navigateFailed'))))
+        } catch (error) { setStatus(errorText(error, t('navigateFailed'))); return }
+        setAddress(url)
+        setStatus('')
+        setMenuOpen(false)
+        try { globalThis.localStorage?.setItem?.(LAST_URL_KEY, url) } catch {}
+        if (!fromHistory) {
+          historyRef.current.splice(indexRef.current + 1)
+          historyRef.current.push(url)
+          if (historyRef.current.length > 100) historyRef.current.shift()
+          indexRef.current = historyRef.current.length - 1
+        }
+        syncNav()
+      }
+
+      const back = () => {
+        if (indexRef.current <= 0) return
+        indexRef.current -= 1
+        go(historyRef.current[indexRef.current], true)
+      }
+
+      const forward = () => {
+        if (indexRef.current < 0 || indexRef.current >= historyRef.current.length - 1) return
+        indexRef.current += 1
+        go(historyRef.current[indexRef.current], true)
+      }
+
+      const reload = () => {
+        const current = historyRef.current[indexRef.current]
+        if (current !== undefined) go(current, true)
+      }
+
+      const saveBookmark = async () => {
+        const url = normalize(historyRef.current[indexRef.current] ?? address)
+        if (url === '') { setStatus(t('badUrl')); return }
+        let title = url
+        try { title = new URL(url).hostname.replace(/^www\./, '') } catch {}
+        try {
+          const state = await postAction({ action: 'add-bookmark', title, url })
+          setBookmarks(Array.isArray(state?.bookmarks) ? state.bookmarks : [])
+          setStatus(t('saved'))
+        } catch (error) { setStatus(errorText(error, t('bookmarkFailed'))) }
+      }
+
+      const removeBookmark = async id => {
+        try {
+          const state = await postAction({ action: 'remove-bookmark', id })
+          setBookmarks(Array.isArray(state?.bookmarks) ? state.bookmarks : [])
+          setStatus(t('removed'))
+        } catch (error) { setStatus(errorText(error, t('bookmarkFailed'))) }
+      }
 
       useEffect(() => {
-        if (started.current) return
-        started.current = true
         let cancelled = false
-        const timers = []
-        const waitFor = async (probe, timeout = 2500) => {
-          const deadline = Date.now() + timeout
-          for (;;) {
-            if (cancelled) return undefined
-            const found = probe()
-            if (found) return found
-            if (Date.now() >= deadline) return undefined
-            await delay(60)
-          }
-        }
+        let bridge
+        let lease
+        let disposeBounds
+        let unsubscribe
 
         const run = async () => {
-          try {
-            let remembered = ''
-            try { remembered = localStorage.getItem('browser-hub:last-url') ?? '' } catch {}
-            const url = normalize(remembered) || DEFAULT_HOMEPAGE
-            const sidebar = ctx.sidebarRight
-            const layout = ctx.layout
-            if (sidebar === undefined || layout === undefined) {
-              setMessage(t('unavailable'))
-              return
-            }
-            // A global main panel hides the Session from sidebarRight. Read the
-            // Session id from uiSession first; commandTarget() is not available
-            // until the Conversation is shown again.
-            const currentKey = ctx.uiSession?.adapter?.current?.getSnapshot?.().key
-            const byMain = Object.values(ctx.sessions?.list?.getSnapshot?.().byId ?? {})
-              .find(candidate => (candidate.retainedBy?.mainView ?? 0) > 0)?.id
-            const sessionId = currentKey ?? byMain
-            if (sessionId === undefined) {
-              setMessage(t('noSession'))
-              return
-            }
-            // openTabIn uses the stored Session surface, not the mounted one,
-            // so it must happen before selectPanel(null) unmounts this panel.
-            if (typeof sidebar.openTabIn !== 'function' || typeof sidebar.tabsIn !== 'function') {
-              setMessage(t('noBrowser'))
-              return
-            }
-            sidebar.openTabIn(sessionId, 'browser', { params: { url }, revealIfOpened: false })
-            const tab = await waitFor(() => {
-              try {
-                const open = Array.from(sidebar.tabsIn(sessionId)).filter(entry => entry.kind === 'browser')
-                return open[open.length - 1]
-              } catch { return undefined }
-            }, 3000)
-            if (cancelled || tab === undefined) {
-              setMessage(t('noBrowser'))
-              return
-            }
-            // Now return to the Conversation so this Session's rightbar is
-            // mounted, then reveal and focus the browser tab.
-            layout.selectPanel(null)
-            let ready = await waitFor(() => {
-              try {
-                const candidate = sidebar.commandTarget(document.body)
-                return candidate?.sessionId === sessionId ? candidate : undefined
-              } catch { return undefined }
-            }, 3000)
-            if (cancelled || ready === undefined) return
-            try {
-              if (sidebar.isExpanded?.() === false) sidebar.toggleExpanded()
-              sidebar.focus(tab.id)
-            } catch {}
-            ready = await waitFor(() => {
-              try {
-                for (const element of [document.activeElement, document.body]) {
-                  const candidate = sidebar.commandTarget(element)
-                  if (candidate?.sessionId === sessionId && candidate.tabId === tab.id) return candidate
-                }
-                const fallback = sidebar.commandTarget(document.body)
-                return fallback?.sessionId === sessionId ? fallback : undefined
-              } catch { return undefined }
-            }, 3000) ?? ready
-            // Make the frame itself full first; the sidebar's own syncPresentation
-            // can then report the same state instead of collapsing it again.
-            try { layout.openRightbar?.(true, true) } catch {}
-            // The authoritative per-Session mode must also be fullscreen.
-            // Capture the target after focusing (before focusing it is stale).
-            const ensureFullscreen = async () => {
-              for (let attempt = 0; attempt < 6; attempt++) {
-                let mode = sidebar.mountedSurface?.()?.layout?.mode
-                if (mode === 'fullscreen') return true
-                let target
-                try {
-                  target = sidebar.commandTarget?.(document.activeElement ?? document.body)
-                    ?? sidebar.commandTarget?.(document.body)
-                } catch {}
-                if (target === undefined || sidebar.isTargetCurrent?.(target) === false) {
-                  await new Promise(resolve => setTimeout(resolve, 100))
-                  continue
-                }
-                try { sidebar.toggleFullscreen(target) } catch {}
-                mode = sidebar.mountedSurface?.()?.layout?.mode
-                if (mode === 'fullscreen') return true
-                try { layout.openRightbar?.(true, true) } catch {}
-                await new Promise(resolve => setTimeout(resolve, 100))
-              }
-              return false
-            }
-            await ensureFullscreen()
+          bridge = await waitFor(() => getMainViews(), PROBE_TIMEOUT_MS, () => cancelled)
+          if (cancelled) return
+          if (bridge === undefined) { setStatus(t('unavailable')); return }
 
-          } catch (error) {
-            if (!cancelled) setMessage(String(error?.message ?? error))
-          }
+          const sessionId = currentSessionId(ctx)
+          if (sessionId === undefined) { setStatus(t('noSession')); return }
+
+          let homepage = DEFAULT_HOMEPAGE
+          try {
+            const state = await getState()
+            if (!cancelled) setBookmarks(Array.isArray(state?.bookmarks) ? state.bookmarks : [])
+            homepage = normalize(state?.homepage) || DEFAULT_HOMEPAGE
+          } catch {}
+          if (cancelled) return
+
+          const reservation = await bridge.acquire(`session:${sessionId}`)
+          lease = reservation && typeof reservation === 'object' ? reservation.lease : reservation
+          if (typeof lease !== 'string' || lease === '') { setStatus(t('acquireFailed')); return }
+          if (cancelled) { void bridge.release(lease).catch(() => {}); return }
+          bridgeRef.current = bridge
+          leaseRef.current = lease
+
+          unsubscribe = bridge.onOpenRequested(lease, url => {
+            if (!cancelled && typeof url === 'string') go(url)
+          })
+
+          const remembered = normalize(globalThis.localStorage?.getItem?.(LAST_URL_KEY))
+          const initial = remembered || homepage
+          historyRef.current = [initial]
+          indexRef.current = 0
+          syncNav()
+          go(initial, true)
+
+          disposeBounds = installBounds(
+            bridge, lease, viewportRef.current,
+            error => { if (!cancelled) setStatus(errorText(error, t('boundsFailed'))) },
+          )
         }
-        void run()
+
+        void run().catch(error => { if (!cancelled) setStatus(errorText(error, t('acquireFailed'))) })
+
         return () => {
           cancelled = true
-          timers.forEach(clearTimeout)
+          disposeBounds?.()
+          unsubscribe?.()
+          const held = leaseRef.current
+          bridgeRef.current = null
+          leaseRef.current = null
+          if (held !== null && bridge !== undefined) void bridge.release(held).catch(() => {})
         }
       }, [ctx, t])
 
-      return h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', opacity: .7 } },
-        h('span', null, message || t('opening')))
+      return h('div', {
+        className: 'bh-root',
+        style: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 },
+      },
+        h('div', {
+          className: 'bh-toolbar', role: 'toolbar', 'aria-label': t('toolbar'),
+          style: { display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', flex: '0 0 auto' },
+        },
+          h('button', { type: 'button', onClick: back, disabled: !canBack, 'aria-label': t('back') }, '‹'),
+          h('button', { type: 'button', onClick: forward, disabled: !canForward, 'aria-label': t('forward') }, '›'),
+          h('button', { type: 'button', onClick: reload, 'aria-label': t('reload') }, '⟳'),
+          h('form', {
+            onSubmit: event => { event.preventDefault(); go(address) },
+            style: { display: 'flex', flex: '1 1 auto', minWidth: 0 },
+          },
+            h('input', {
+              value: address,
+              onChange: event => setAddress(event.target.value),
+              'aria-label': t('address'), placeholder: t('address'), spellCheck: false,
+              style: { flex: '1 1 auto', minWidth: 0 },
+            }),
+          ),
+          h('button', {
+            type: 'button', 'aria-label': t('bookmarks'), 'aria-expanded': menuOpen,
+            onClick: () => setMenuOpen(open => !open),
+          }, '☆'),
+          menuOpen
+            ? h('div', { role: 'menu', style: { position: 'absolute', right: 12, top: 44, zIndex: 20, padding: 8 } },
+                h('button', { type: 'button', role: 'menuitem', onClick: saveBookmark }, t('save')),
+                bookmarks.map(bookmark => h('div', { key: bookmark.id, style: { display: 'flex' } },
+                  h('button', { type: 'button', role: 'menuitem', onClick: () => go(bookmark.url) }, bookmark.title || bookmark.url),
+                  h('button', { type: 'button', 'aria-label': t('remove'), onClick: () => removeBookmark(bookmark.id) }, '×'),
+                )),
+              )
+            : null,
+        ),
+        status !== '' ? h('div', { role: 'status', style: { padding: '4px 10px', opacity: 0.75 } }, status) : null,
+        h('div', {
+          ref: viewportRef, 'data-browser-hub-viewport': PANEL_ID, role: 'region', 'aria-label': t('page'),
+          style: { flex: '1 1 auto', minHeight: 0, position: 'relative' },
+        },
+          leaseRef.current === null ? h('div', { style: { position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.6 } }, t('opening')) : null,
+        ),
+      )
     }
 
     function Icon({ size = 18 }) {
       return h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, 'aria-hidden': 'true' },
         h('circle', { cx: 12, cy: 12, r: 9 }),
-        h('path', { d: 'M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z' }))
+        h('path', { d: 'M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z' }),
+      )
     }
 
     return {
-      inject: ['slots', 'locale', 'layout', 'sidebarRight', 'uiSession', 'sessions'],
+      inject: ['slots', 'locale', 'uiSession', 'sessions'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, {
           zh: {
-            meta: { title: '浏览器中心', description: '左侧栏入口：调用内置浏览器，在主区域全屏显示网页。', detail: 'docs/DETAIL.md' },
-            panel: '浏览器中心', opening: '正在打开网页…', noSession: '没有可打开的会话，请先进入一个会话。',
-            unavailable: '当前环境不支持内置浏览器，请使用桌面版 DSH。',
-            noBrowser: '内置浏览器不可用，请先在插件市场安装并启用 dsh-builtin-browser。',
+            meta: { title: '浏览器中心', description: '主区域的宿主浏览器视图。', detail: 'docs/DETAIL.md' },
+            panel: '浏览器中心', toolbar: '浏览器工具栏', back: '后退', forward: '前进',
+            reload: '刷新', address: '地址栏', bookmarks: '收藏', save: '保存当前网页',
+            remove: '删除收藏', page: '网页区域', opening: '正在打开网页…',
+            unavailable: '当前 DSH 未安装主浏览器视图补丁。', noSession: '请先进入一个会话。',
+            acquireFailed: '浏览器视图获取失败', navigateFailed: '网页打开失败',
+            boundsFailed: '浏览器位置同步失败', badUrl: '请输入 http(s) 网址',
+            bookmarkFailed: '收藏操作失败', saved: '已保存收藏', removed: '已删除收藏',
           },
           en: {
-            meta: { title: 'Browser hub', description: 'Left-nav entry that opens the built-in browser fullscreen in the main area.', detail: 'docs/DETAIL.md' },
-            panel: 'Browser hub', opening: 'Opening web page…', noSession: 'Open a session first, then use the browser hub.',
-            unavailable: 'The built-in browser is unavailable; use the desktop build of DSH.',
-            noBrowser: 'Install and enable dsh-builtin-browser first.',
+            meta: { title: 'Browser hub', description: 'A host-owned browser view in the main area.', detail: 'docs/DETAIL.md' },
+            panel: 'Browser hub', toolbar: 'Browser toolbar', back: 'Back', forward: 'Forward',
+            reload: 'Reload', address: 'Address', bookmarks: 'Bookmarks', save: 'Save current page',
+            remove: 'Remove bookmark', page: 'Web page area', opening: 'Opening web page…',
+            unavailable: 'This DSH does not have the main browser view patch.', noSession: 'Open a session first.',
+            acquireFailed: 'Could not acquire browser view', navigateFailed: 'Could not open web page',
+            boundsFailed: 'Could not sync browser bounds', badUrl: 'Enter an http(s) URL',
+            bookmarkFailed: 'Bookmark operation failed', saved: 'Bookmark saved', removed: 'Bookmark removed',
           },
         }), 'browser-hub: dictionaries')
-
         const t = ctx.locale.bind(NS)
-        ctx.slots.inject('main', () => ctx.slots.register({
-          name: 'main', key: PANEL_ID, locale: NS,
-        }, props => h(Panel, { ...props, ctx, t })))
-        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-          name: 'sidebar.panellist', id: PANEL_ID, order: 8,
-          label: () => t('panel'), locale: NS,
-        }, Icon))
+        ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID, locale: NS }, props => h(Panel, { ...props, ctx, t })))
+        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 8, label: () => t('panel'), locale: NS }, Icon))
       },
     }
   },
