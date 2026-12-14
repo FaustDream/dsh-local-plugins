@@ -9,7 +9,7 @@ window.__ModuleLoader__.load({
     const PANEL_ID = 'browser-hub'
     const DEFAULT_HOMEPAGE = 'https://www.google.com/'
     const LAST_URL_KEY = 'browser-hub:last-url'
-    const PROBE_TIMEOUT_MS = 3000
+    const PROBE_TIMEOUT_MS = 1200
 
     function normalize(raw) {
       const value = String(raw ?? '').trim()
@@ -212,14 +212,8 @@ window.__ModuleLoader__.load({
           const sessionId = currentSessionId(ctx)
           if (sessionId === undefined) { setStatus(t('noSession')); return }
 
-          let homepage = DEFAULT_HOMEPAGE
-          try {
-            const state = await getState()
-            if (!cancelled) setBookmarks(Array.isArray(state?.bookmarks) ? state.bookmarks : [])
-            homepage = normalize(state?.homepage) || DEFAULT_HOMEPAGE
-          } catch {}
-          if (cancelled) return
-
+          // State and lease acquisition are independent: start both immediately.
+          const statePromise = getState().catch(() => null)
           const reservation = await bridge.acquire(`session:${sessionId}`)
           lease = reservation && typeof reservation === 'object' ? reservation.lease : reservation
           if (typeof lease !== 'string' || lease === '') { setStatus(t('acquireFailed')); return }
@@ -231,17 +225,22 @@ window.__ModuleLoader__.load({
             if (!cancelled && typeof url === 'string') go(url)
           })
 
+          // Place the native view before the first navigation so the first frame
+          // is already full-size; this removes the old 150px top-strip flash.
+          disposeBounds = installBounds(
+            bridge, lease, viewportRef.current,
+            error => { if (!cancelled) setStatus(errorText(error, t('boundsFailed'))) },
+          )
+
+          const state = await statePromise
+          if (!cancelled && state) setBookmarks(Array.isArray(state.bookmarks) ? state.bookmarks : [])
+          const homepage = normalize(state?.homepage) || DEFAULT_HOMEPAGE
           const remembered = normalize(globalThis.localStorage?.getItem?.(LAST_URL_KEY))
           const initial = remembered || homepage
           historyRef.current = [initial]
           indexRef.current = 0
           syncNav()
           go(initial, true)
-
-          disposeBounds = installBounds(
-            bridge, lease, viewportRef.current,
-            error => { if (!cancelled) setStatus(errorText(error, t('boundsFailed'))) },
-          )
         }
 
         void run().catch(error => { if (!cancelled) setStatus(errorText(error, t('acquireFailed'))) })
