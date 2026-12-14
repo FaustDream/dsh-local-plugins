@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, copyFileSync, openSync, closeSync, readSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { patchMainJs, patchPreload, MAIN_VIEW_PATCH_VERSION } from './mainview-patch.mjs'
 
 const DEFAULT_INSTALL = 'C:/Users/Lynn/AppData/Local/Programs/DeepSeek Harness'
@@ -8,6 +9,7 @@ const installRoot = process.argv[2] ?? DEFAULT_INSTALL
 const resources = join(installRoot, 'resources')
 const asarPath = join(resources, 'app.asar')
 const movedAsar = `${asarPath}.before-mainview`
+const scriptDir = dirname(fileURLToPath(import.meta.url))
 const appDir = join(resources, 'app')
 const mainPath = join(appDir, 'lib', 'main.js')
 const preloadPath = join(appDir, 'lib', 'preload-app.cjs')
@@ -94,8 +96,12 @@ function patchCli() {
 
 async function main() {
   assertClosed()
+  if (!existsSync(asarPath) && existsSync(movedAsar)) {
+    console.log('an older main-view patch is installed; restoring stock layout first')
+    execFileSync(process.execPath, [join(scriptDir, 'restore-mainview.mjs'), installRoot], { stdio: 'inherit' })
+  }
   if (!existsSync(asarPath)) throw new Error(`not a packed DSH install: ${asarPath} missing`)
-  if (existsSync(movedAsar)) throw new Error(`an earlier main-view patch exists at ${movedAsar}; restore it first`)
+  if (existsSync(movedAsar)) throw new Error(`restore left an unexpected archive at ${movedAsar}`)
   if (existsSync(markerPath)) throw new Error('main-view patch already installed')
 
   console.log(`extracting ${asarPath} ...`)
