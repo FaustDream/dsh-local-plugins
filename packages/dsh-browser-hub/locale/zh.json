@@ -4,5 +4,24 @@
     "description": "左侧栏浏览器中心：点开后除左侧栏外的整块区域都是网页，工具栏只有前进/后退/刷新、地址栏和收藏。",
     "detail": "docs/DETAIL.md"
   },
-  "panel": "浏览器中心"
+  "panel": "浏览器中心",
+  "badUrl": "地址无效",
+  "opening": "正在打开网页",
+  "navigateFailed": "导航失败",
+  "saved": "已保存书签",
+  "bookmarkFailed": "书签操作失败",
+  "removed": "已移除书签",
+  "unavailable": "当前环境不支持浏览器中心",
+  "noSession": "找不到所属会话",
+  "acquireFailed": "获取浏览器视图失败",
+  "boundsFailed": "同步窗口边界失败",
+  "toolbar": "浏览器工具栏",
+  "back": "后退",
+  "forward": "前进",
+  "reload": "刷新",
+  "address": "输入网址",
+  "bookmarks": "收藏夹",
+  "save": "保存当前网址",
+  "remove": "移除书签",
+  "page": "网页视图"
 }
