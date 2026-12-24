@@ -61,7 +61,9 @@ jobs:
       - name: Pack release tarball
         if: steps.meta.outputs.released == 'false'
         working-directory: ${{ env.PACKAGE_DIR }}
-        run: npm pack --pack-destination "$GITHUB_WORKSPACE/dist"
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          npm pack --pack-destination "$GITHUB_WORKSPACE/dist"
 
       - name: Create GitHub Release with tarball
         if: steps.meta.outputs.released == 'false'
