@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "title": {
+    "en": "FaustDream DSH plugins",
+    "zh": "FaustDream 的 DSH 插件"
+  },
+  "description": {
+    "en": "DSH bundles maintained by FaustDream, installable from Discover.",
+    "zh": "FaustDream 维护的 DSH 插件合集，可在「发现 / Discover」中直接安装。"
+  },
+  "plugins": [
+    {
+      "name": "dsh-local-suite",
+      "title": {
+        "en": "Local tools suite",
+        "zh": "本地工具合集"
+      },
+      "description": {
+        "en": "One plugin for cross-workspace session move, rainbow composer border, sidebar tidy, unified folder & file tools (one menu for create, rename, delete, add-to-chat and editable preview), skill management, conversation tab renaming and entry-menu trimming, with all feature settings in one integrated settings page.",
+        "zh": "一个插件统一提供跨工作区移动会话、彩虹边框、侧边栏整理、文件夹与文件（统一菜单的新建/重命名/删除/添加对话与可编辑预览）、技能管理、对话标签改名与更多菜单精简，并把各功能设置收进同一个集成设置页。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij4KICA8cmVjdCB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHJ4PSIxMiIgZmlsbD0iIzFiMjc0MCIvPgogIDxyZWN0IHg9IjciIHk9IjEwIiB3aWR0aD0iMzQiIGhlaWdodD0iMzAiIHJ4PSI1IiBmaWxsPSJub25lIiBzdHJva2U9IiM1YjhjZmYiIHN0cm9rZS13aWR0aD0iMyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTUgLTQpIHNjYWxlKDAuOTUpIi8+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNCA0KSI+CiAgICA8cmVjdCB4PSI0IiB5PSI2IiB3aWR0aD0iMzIiIGhlaWdodD0iMjYiIHJ4PSI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM5ZGI4ZmYiIHN0cm9rZS13aWR0aD0iMi42Ii8+CiAgICA8cGF0aCBkPSJNNCAxNGgzMk0xMyA2djgiIHN0cm9rZT0iIzlkYjhmZiIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPGNpcmNsZSBjeD0iMTUiIGN5PSIyNCIgcj0iMi4zIiBmaWxsPSIjZWFiMzA4Ii8+CiAgICA8Y2lyY2xlIGN4PSIyNSIgY3k9IjI0IiByPSIyLjMiIGZpbGw9IiMyMmM1NWUiLz4KICA8L2c+Cjwvc3ZnPgo=",
+      "author": "FaustDream",
+      "homepage": "https://github.com/FaustDream/dsh-local-plugins/tree/main/packages/dsh-local-suite#readme",
+      "repository": {
+        "url": "https://github.com/FaustDream/dsh-local-plugins",
+        "directory": "packages/dsh-local-suite"
+      },
+      "versions": [
+        {
+          "version": "1.15.0",
+          "publishTimestamp": 1798106159,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/FaustDream/dsh-local-plugins",
+            "commit": "f822bf75eb5f3deb69fe2abc59bce8044ba37d17",
+            "path": "packages/dsh-local-suite"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.1 <0.4.0-0"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "name": "dsh-local-suite",
+  "version": "1.15.0",
+  "type": "module",
+  "description": "One DSH bundle grouped by domain: visibility & sidebar, conversation tabs, more-menu tidy, folder & file preview/edit, session workspace move, rainbow composer border, and skill management/market.",
+  "license": "MIT",
+  "author": "FaustDream",
+  "homepage": "https://github.com/FaustDream/dsh-local-plugins/tree/main/packages/dsh-local-suite#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FaustDream/dsh-local-plugins.git",
+    "directory": "packages/dsh-local-suite"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "sidebar",
+    "file-preview",
+    "skills"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./skill-catalog.json": "./skill-catalog.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "host-common.js",
+    "host-session-move.js",
+    "host-folder-list.js",
+    "host-folder-ops.js",
+    "host-skill-manager.js",
+    "host-skill-market.js",
+    "host-archived-sessions.js",
+    "skill-catalog.json",
+    "host-file-editor.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "tests"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "dsh": ">=0.2.2-rc.1 <0.4.0-0"
+  }
+}

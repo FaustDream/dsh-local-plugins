@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Local tools suite",
+    "description": "One plugin for cross-workspace session move, rainbow composer border, sidebar tidy, unified folder & file tools (one menu for create, rename, delete, add-to-chat and editable preview), skill management, conversation tab renaming and entry-menu trimming, with all feature settings in one integrated settings page.",
+    "detail": "docs/DETAIL.md"
+  }
+}

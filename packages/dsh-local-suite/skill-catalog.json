@@ -1,0 +1,486 @@
+{
+  "version": 1,
+  "source": "SkillsMP curated",
+  "skills": [
+    {
+      "name": "reverse-engineer-anything",
+      "author": "morluto",
+      "description": "Reverse engineer native, JVM, managed, Electron/JavaScript, packaged, firmware, and browser targets; build agent environments from live instances.",
+      "stars": 505666,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/morluto/rea/main/.agents/skills/reverse-engineer-anything/SKILL.md",
+      "githubUrl": "https://github.com/morluto/rea/tree/main/.agents/skills/reverse-engineer-anything",
+      "skillUrl": "https://skillsmp.com/search?q=reverse-engineer-anything"
+    },
+    {
+      "name": "autoreview",
+      "author": "openclaw",
+      "description": "Structured Codex, Claude, Amp, Pi, or Kimi code review when explicitly requested.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/.agents/skills/autoreview/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/.agents/skills/autoreview",
+      "skillUrl": "https://skillsmp.com/search?q=autoreview"
+    },
+    {
+      "name": "coding-agent",
+      "author": "openclaw",
+      "description": "Delegate coding work to Codex, Claude Code, or OpenCode as background workers.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/skills/coding-agent/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/skills/coding-agent",
+      "skillUrl": "https://skillsmp.com/search?q=coding-agent"
+    },
+    {
+      "name": "test-audit",
+      "author": "openclaw",
+      "description": "Authoring gate for new tests plus audit workflow for low-value, implementation-coupled, or duplicative tests.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/.agents/skills/test-audit/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/.agents/skills/test-audit",
+      "skillUrl": "https://skillsmp.com/search?q=test-audit"
+    },
+    {
+      "name": "technical-documentation",
+      "author": "openclaw",
+      "description": "Build and review high-quality technical docs as well as agent instruction files in your repository.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/.agents/skills/technical-documentation/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/.agents/skills/technical-documentation",
+      "skillUrl": "https://skillsmp.com/search?q=technical-documentation"
+    },
+    {
+      "name": "browser-automation",
+      "author": "openclaw",
+      "description": "Control web pages via browser tool: multi-step flows, login checks, tab management, recovery from stale refs.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/extensions/browser/skills/browser-automation/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/extensions/browser/skills/browser-automation",
+      "skillUrl": "https://skillsmp.com/search?q=browser-automation"
+    },
+    {
+      "name": "github",
+      "author": "openclaw",
+      "description": "GitHub CLI for issues, PRs, CI/check logs, comments, reviews, releases, repos, and gh api queries.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/skills/github/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/skills/github",
+      "skillUrl": "https://skillsmp.com/search?q=github"
+    },
+    {
+      "name": "gh-issues",
+      "author": "openclaw",
+      "description": "Fetch GitHub issues, select candidates, spawn background fix agents, open PRs, and address review comments.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/skills/gh-issues/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/skills/gh-issues",
+      "skillUrl": "https://skillsmp.com/search?q=gh-issues"
+    },
+    {
+      "name": "healthcheck",
+      "author": "openclaw",
+      "description": "Audit and harden hosts: SSH, firewall, updates, exposure, backups, disk encryption, gateway security.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/skills/healthcheck/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/skills/healthcheck",
+      "skillUrl": "https://skillsmp.com/search?q=healthcheck"
+    },
+    {
+      "name": "oracle",
+      "author": "openclaw",
+      "description": "Second-model review, debug, refactor, and design with selected files and dry-run token checks.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/skills/oracle/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/skills/oracle",
+      "skillUrl": "https://skillsmp.com/search?q=oracle"
+    },
+    {
+      "name": "model-usage",
+      "author": "openclaw",
+      "description": "Summarize local cost logs by model with current or full breakdowns.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/skills/model-usage/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/skills/model-usage",
+      "skillUrl": "https://skillsmp.com/search?q=model-usage"
+    },
+    {
+      "name": "feishu-doc",
+      "author": "openclaw",
+      "description": "Feishu document read/write workflows. Activate when the user mentions Feishu docs or docx links.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/extensions/feishu/skills/feishu-doc/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/extensions/feishu/skills/feishu-doc",
+      "skillUrl": "https://skillsmp.com/search?q=feishu-doc"
+    },
+    {
+      "name": "feishu-wiki",
+      "author": "openclaw",
+      "description": "Feishu knowledge-base navigation workflows.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/extensions/feishu/skills/feishu-wiki/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/extensions/feishu/skills/feishu-wiki",
+      "skillUrl": "https://skillsmp.com/search?q=feishu-wiki"
+    },
+    {
+      "name": "feishu-perm",
+      "author": "openclaw",
+      "description": "Feishu collaborator and permission workflows.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/extensions/feishu/skills/feishu-perm/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/extensions/feishu/skills/feishu-perm",
+      "skillUrl": "https://skillsmp.com/search?q=feishu-perm"
+    },
+    {
+      "name": "feishu-drive",
+      "author": "openclaw",
+      "description": "Feishu cloud-storage and comment workflows.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/extensions/feishu/skills/feishu-drive/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/extensions/feishu/skills/feishu-drive",
+      "skillUrl": "https://skillsmp.com/search?q=feishu-drive"
+    },
+    {
+      "name": "slack",
+      "author": "openclaw",
+      "description": "Slack messaging workflows through the message tool.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/extensions/slack/skills/slack/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/extensions/slack/skills/slack",
+      "skillUrl": "https://skillsmp.com/search?q=slack"
+    },
+    {
+      "name": "discord",
+      "author": "openclaw",
+      "description": "Discord messaging workflows through the message tool.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/extensions/discord/skills/discord/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/extensions/discord/skills/discord",
+      "skillUrl": "https://skillsmp.com/search?q=discord"
+    },
+    {
+      "name": "telegram-e2e-userbot",
+      "author": "openclaw",
+      "description": "Prove user-visible Telegram behavior on the Test Server with real-user turns and rich content.",
+      "stars": 396284,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/openclaw/openclaw/main/.agents/skills/telegram-e2e-userbot/SKILL.md",
+      "githubUrl": "https://github.com/openclaw/openclaw/tree/main/.agents/skills/telegram-e2e-userbot",
+      "skillUrl": "https://skillsmp.com/search?q=telegram-e2e-userbot"
+    },
+    {
+      "name": "setup-ts-deep-modules",
+      "author": "mattpocock",
+      "description": "Wire dependency-cruiser into a TypeScript repo so each package is a deep module.",
+      "stars": 353737,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/mattpocock/skills/main/skills/in-progress/setup-ts-deep-modules/SKILL.md",
+      "githubUrl": "https://github.com/mattpocock/skills/tree/main/skills/in-progress/setup-ts-deep-modules",
+      "skillUrl": "https://skillsmp.com/search?q=setup-ts-deep-modules"
+    },
+    {
+      "name": "codebase-design",
+      "author": "mattpocock",
+      "description": "Shared vocabulary for designing deep modules and improving module interfaces.",
+      "stars": 353737,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/codebase-design/SKILL.md",
+      "githubUrl": "https://github.com/mattpocock/skills/tree/main/skills/engineering/codebase-design",
+      "skillUrl": "https://skillsmp.com/search?q=codebase-design"
+    },
+    {
+      "name": "prototype",
+      "author": "mattpocock",
+      "description": "Build a throwaway prototype to answer a design question about state models or UI.",
+      "stars": 353737,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/prototype/SKILL.md",
+      "githubUrl": "https://github.com/mattpocock/skills/tree/main/skills/engineering/prototype",
+      "skillUrl": "https://skillsmp.com/search?q=prototype"
+    },
+    {
+      "name": "writing-for-agents",
+      "author": "mattpocock",
+      "description": "Writing documents for agents: skills, AGENTS.md, CLAUDE.md.",
+      "stars": 353737,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/mattpocock/skills/main/skills/productivity/writing-for-agents/SKILL.md",
+      "githubUrl": "https://github.com/mattpocock/skills/tree/main/skills/productivity/writing-for-agents",
+      "skillUrl": "https://skillsmp.com/search?q=writing-for-agents"
+    },
+    {
+      "name": "writing-plans",
+      "author": "obra",
+      "description": "Write implementation plans for multi-step tasks before writing code, based on specs and requirements.",
+      "stars": 341257,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/obra/superpowers/main/skills/writing-plans/SKILL.md",
+      "githubUrl": "https://github.com/obra/superpowers/tree/main/skills/writing-plans",
+      "skillUrl": "https://skillsmp.com/search?q=writing-plans"
+    },
+    {
+      "name": "test-driven-development",
+      "author": "obra",
+      "description": "Use when implementing any feature or bugfix, before writing implementation code.",
+      "stars": 341257,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/obra/superpowers/main/skills/test-driven-development/SKILL.md",
+      "githubUrl": "https://github.com/obra/superpowers/tree/main/skills/test-driven-development",
+      "skillUrl": "https://skillsmp.com/search?q=test-driven-development"
+    },
+    {
+      "name": "requesting-code-review",
+      "author": "obra",
+      "description": "Verify work meets requirements before merging major features.",
+      "stars": 341257,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/obra/superpowers/main/skills/requesting-code-review/SKILL.md",
+      "githubUrl": "https://github.com/obra/superpowers/tree/main/skills/requesting-code-review",
+      "skillUrl": "https://skillsmp.com/search?q=requesting-code-review"
+    },
+    {
+      "name": "receiving-code-review",
+      "author": "obra",
+      "description": "Respond to and apply code review feedback.",
+      "stars": 341257,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/obra/superpowers/main/skills/receiving-code-review/SKILL.md",
+      "githubUrl": "https://github.com/obra/superpowers/tree/main/skills/receiving-code-review",
+      "skillUrl": "https://skillsmp.com/search?q=receiving-code-review"
+    },
+    {
+      "name": "react-patterns",
+      "author": "affaan-m",
+      "description": "React 18/19 patterns: hooks discipline, server/client boundaries, Suspense, data fetching, accessibility-first composition.",
+      "stars": 325574,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/.kiro/skills/react-patterns/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/.kiro/skills/react-patterns",
+      "skillUrl": "https://skillsmp.com/search?q=react-patterns"
+    },
+    {
+      "name": "react-testing",
+      "author": "affaan-m",
+      "description": "React component testing with RTL, Vitest/Jest, MSW, axe, and Playwright boundaries.",
+      "stars": 325574,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/.kiro/skills/react-testing/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/.kiro/skills/react-testing",
+      "skillUrl": "https://skillsmp.com/search?q=react-testing"
+    },
+    {
+      "name": "frontend-design-direction",
+      "author": "affaan-m",
+      "description": "Product-specific design direction for production UI work: websites, dashboards, components, landing pages.",
+      "stars": 325574,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/skills/frontend-design-direction/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/skills/frontend-design-direction",
+      "skillUrl": "https://skillsmp.com/search?q=frontend-design-direction"
+    },
+    {
+      "name": "frontend-patterns",
+      "author": "affaan-m",
+      "description": "Frontend development patterns for React, Next.js, state management, performance, and UI best practices.",
+      "stars": 325574,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/.agents/skills/frontend-patterns/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/.agents/skills/frontend-patterns",
+      "skillUrl": "https://skillsmp.com/search?q=frontend-patterns"
+    },
+    {
+      "name": "api-design",
+      "author": "affaan-m",
+      "description": "REST API design patterns: resource naming, status codes, pagination, filtering, errors, versioning, rate limiting.",
+      "stars": 325574,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/pi/core/skills/api-design/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/pi/core/skills/api-design",
+      "skillUrl": "https://skillsmp.com/search?q=api-design"
+    },
+    {
+      "name": "git-workflow",
+      "author": "affaan-m",
+      "description": "Branching strategies, commit conventions, history tidying, merge vs rebase, conflict resolution.",
+      "stars": 325574,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/pi/core/skills/git-workflow/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/pi/core/skills/git-workflow",
+      "skillUrl": "https://skillsmp.com/search?q=git-workflow"
+    },
+    {
+      "name": "security-review",
+      "author": "affaan-m",
+      "description": "Checklist for authentication, user input, secrets, API endpoints, and sensitive features.",
+      "stars": 325574,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/.agents/skills/security-review/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/.agents/skills/security-review",
+      "skillUrl": "https://skillsmp.com/search?q=security-review"
+    },
+    {
+      "name": "browser-qa",
+      "author": "affaan-m",
+      "description": "Post-deploy UI verification: console errors, Core Web Vitals, auth flows, visual regression, axe accessibility.",
+      "stars": 325574,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/skills/browser-qa/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/skills/browser-qa",
+      "skillUrl": "https://skillsmp.com/search?q=browser-qa"
+    },
+    {
+      "name": "benchmark",
+      "author": "affaan-m",
+      "description": "Measure Core Web Vitals, API latency percentiles, and build/test feedback times with before/after comparison.",
+      "stars": 325574,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/pi/core/skills/benchmark/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/pi/core/skills/benchmark",
+      "skillUrl": "https://skillsmp.com/search?q=benchmark"
+    },
+    {
+      "name": "documentation-lookup",
+      "author": "affaan-m",
+      "description": "Use up-to-date library and framework docs via Context7 MCP instead of training data.",
+      "stars": 325574,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/.agents/skills/documentation-lookup/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/.agents/skills/documentation-lookup",
+      "skillUrl": "https://skillsmp.com/search?q=documentation-lookup"
+    },
+    {
+      "name": "domain-modeling",
+      "author": "mattpocock",
+      "description": "Build and sharpen a project domain model, glossary, and ADRs.",
+      "stars": 353737,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/domain-modeling/SKILL.md",
+      "githubUrl": "https://github.com/mattpocock/skills/tree/main/skills/engineering/domain-modeling",
+      "skillUrl": "https://skillsmp.com/search?q=domain-modeling"
+    },
+    {
+      "name": "perfect-docs",
+      "author": "mattpocock",
+      "description": "Target state for a library docs site: quick starts, learn, guides, reference, checked examples.",
+      "stars": 353737,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/mattpocock/skills/main/skills/in-progress/perfect-docs/SKILL.md",
+      "githubUrl": "https://github.com/mattpocock/skills/tree/main/skills/in-progress/perfect-docs",
+      "skillUrl": "https://skillsmp.com/search?q=perfect-docs"
+    },
+    {
+      "name": "pr",
+      "author": "mattpocock",
+      "description": "Use when writing a PR body.",
+      "stars": 353737,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/mattpocock/skills/main/skills/engineering/pr/SKILL.md",
+      "githubUrl": "https://github.com/mattpocock/skills/tree/main/skills/engineering/pr",
+      "skillUrl": "https://skillsmp.com/search?q=pr"
+    },
+    {
+      "name": "living-docs-governance",
+      "author": "affaan-m",
+      "description": "Keep long-lived project documentation from rotting; 中文触发：文档治理、活文档、防文档漂移。",
+      "stars": 325574,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/pi/core/skills/living-docs-governance/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/pi/core/skills/living-docs-governance",
+      "skillUrl": "https://skillsmp.com/search?q=living-docs-governance"
+    },
+    {
+      "name": "prompt-optimizer",
+      "author": "affaan-m",
+      "description": "分析原始提示，识别意图和差距，输出可直接粘贴的优化提示（中文）。",
+      "stars": 325574,
+      "language": "zh",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/docs/zh-CN/skills/prompt-optimizer/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/docs/zh-CN/skills/prompt-optimizer",
+      "skillUrl": "https://skillsmp.com/search?q=prompt-optimizer"
+    },
+    {
+      "name": "browser-qa-zh",
+      "author": "affaan-m",
+      "description": "部署后使用浏览器自动化进行视觉测试与 UI 交互验证（中文）。",
+      "stars": 325574,
+      "language": "zh",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/docs/zh-CN/skills/browser-qa/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/docs/zh-CN/skills/browser-qa",
+      "skillUrl": "https://skillsmp.com/search?q=browser-qa-zh"
+    },
+    {
+      "name": "dsh-go-guide",
+      "author": "ccch1mneyyy",
+      "description": "dsh-go 手机 App 自带使用说明（中文 / English）：功能、设置与数据丢失说明。",
+      "stars": 66915,
+      "language": "zh",
+      "rawUrl": "https://raw.githubusercontent.com/ccch1mneyyy/dsh-Go/main/docs/guide/SKILL.md",
+      "githubUrl": "https://github.com/ccch1mneyyy/dsh-Go/tree/main/docs/guide",
+      "skillUrl": "https://skillsmp.com/search?q=dsh-go-guide"
+    },
+    {
+      "name": "ai-style",
+      "author": "bojieli",
+      "description": "中文文案去「AI 味」检查清单，由用户纠正反馈持续提炼而来。",
+      "stars": 61827,
+      "language": "zh",
+      "rawUrl": "https://raw.githubusercontent.com/bojieli/ai-agent-book/main/chapter9/ai-style-skill/skill/SKILL.md",
+      "githubUrl": "https://github.com/bojieli/ai-agent-book/tree/main/chapter9/ai-style-skill/skill",
+      "skillUrl": "https://skillsmp.com/search?q=ai-style"
+    },
+    {
+      "name": "nature-paper-trans",
+      "author": "Yuan1z0825",
+      "description": "将英文论文 PDF 逐页翻译为简体中文图片型 PDF，保留版式、分栏、图表和公式。",
+      "stars": 57722,
+      "language": "zh",
+      "rawUrl": "https://raw.githubusercontent.com/Yuan1z0825/nature-skills/main/skills/nature-paper-trans/SKILL.md",
+      "githubUrl": "https://github.com/Yuan1z0825/nature-skills/tree/main/skills/nature-paper-trans",
+      "skillUrl": "https://skillsmp.com/search?q=nature-paper-trans"
+    },
+    {
+      "name": "andrej-karpathy-perspective",
+      "author": "alchaincyf",
+      "description": "Andrej Karpathy 的思维框架与表达方式，用其视角分析 AI 技术可靠性、学习方法与产品设计。",
+      "stars": 40866,
+      "language": "zh",
+      "rawUrl": "https://raw.githubusercontent.com/alchaincyf/nuwa-skill/main/examples/andrej-karpathy-perspective/SKILL.md",
+      "githubUrl": "https://github.com/alchaincyf/nuwa-skill/tree/main/examples/andrej-karpathy-perspective",
+      "skillUrl": "https://skillsmp.com/search?q=andrej-karpathy-perspective"
+    },
+    {
+      "name": "loop-design-check",
+      "author": "affaan-m",
+      "description": "Design or review a goal-oriented agent loop for failure modes and runaway prevention.",
+      "stars": 325574,
+      "language": "en",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/skills/loop-design-check/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/skills/loop-design-check",
+      "skillUrl": "https://skillsmp.com/search?q=loop-design-check"
+    },
+    {
+      "name": "generating-python-installer",
+      "author": "affaan-m",
+      "description": "Commercial-grade Python installer expert for Windows: Nuitka compilation, dist slimming, Inno Setup.",
+      "stars": 325574,
+      "language": "mul",
+      "rawUrl": "https://raw.githubusercontent.com/affaan-m/ECC/main/skills/generating-python-installer/SKILL.md",
+      "githubUrl": "https://github.com/affaan-m/ECC/tree/main/skills/generating-python-installer",
+      "skillUrl": "https://skillsmp.com/search?q=generating-python-installer"
+    }
+  ]
+}

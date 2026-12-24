@@ -1,4 +1,0 @@
-# dsh-session-workspace-move 的 bundle patch：安装时插入 profile 根。
-- insert:
-    - id: session-workspace-move
-      name: 'dsh-session-workspace-move'

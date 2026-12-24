@@ -1,4 +1,0 @@
-# dsh-browser-hub bundle patch：安装时插入 profile 根。
-- insert:
-    - id: browser-hub
-      name: 'dsh-browser-hub'

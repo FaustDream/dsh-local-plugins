@@ -1,7 +1,0 @@
-{
-  "meta": {
-    "title": "文件添加到对话",
-    "description": "在右侧文件树（dsh-better-sidebar）的右键菜单中增加「添加到对话」：把文件或文件夹作为 @ 引用插入当前会话的输入框。",
-    "detail": "docs/DETAIL.md"
-  }
-}

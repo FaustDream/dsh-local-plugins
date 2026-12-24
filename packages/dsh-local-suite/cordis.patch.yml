@@ -1,0 +1,4 @@
+# dsh-local-suite — one bundle to manage. It mounts the merged local tools.
+- insert:
+    - id: local-suite
+      name: 'dsh-local-suite'

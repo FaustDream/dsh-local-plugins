@@ -1,6 +1,0 @@
-# dsh-ui-composer-rainbow bundle patch：dsh plugin add 时以单条目插入 profile 根。
-# 视觉效果全部由 client 半（lib/client.js）在浏览器注入样式表 + 镜像会话状态实现；
-# 宿主半仅提供 Cordis 插件身份，不注册任何服务、不占用任何槽位。
-- insert:
-    - id: ui-composer-rainbow
-      name: 'dsh-ui-composer-rainbow'

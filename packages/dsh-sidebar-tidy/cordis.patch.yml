@@ -1,4 +1,0 @@
-# dsh-sidebar-tidy bundle patch: inserts the plugin row into the web profile.
-- insert:
-    - id: sidebar-tidy
-      name: 'dsh-sidebar-tidy'

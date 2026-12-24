@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Add file to conversation">
-  <rect x="8" y="6" width="30" height="40" rx="4" fill="none" stroke="#4d6bfe" stroke-width="3"/>
-  <path d="M18 18h12M18 26h12M18 34h7" stroke="#4d6bfe" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="46" cy="44" r="14" fill="#4d6bfe"/>
-  <path d="M46 37v14M39 44h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-</svg>
