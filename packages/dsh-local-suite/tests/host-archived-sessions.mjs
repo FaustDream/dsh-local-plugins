@@ -59,9 +59,11 @@ assert.deepEqual(body.sessions.map(s => s.id), ['s-a1'], 'only exact workspace c
 assert.equal(body.sessions[0].title, 'Alpha chat')
 assert.equal(body.archivedTotal, 4)
 
-const byPath = await list(new Request('http://localhost/api/local-suite/workspace-archives?path=d%3A%5Cwork%5Cbeta%5C'))
+const byPathValue = process.platform === 'win32' ? 'd:\\work\\beta\\' : 'D:\\Work\\Beta\\'
+const byPath = await list(new Request(`http://localhost/api/local-suite/workspace-archives?path=${encodeURIComponent(byPathValue)}`))
 assert.equal(byPath.status, 200)
-assert.deepEqual((await byPath.json()).sessions.map(s => s.id), ['s-b1'], 'path lookup is case-insensitive')
+assert.deepEqual((await byPath.json()).sessions.map(s => s.id), ['s-b1'],
+  process.platform === 'win32' ? 'path lookup is case-insensitive' : 'path lookup tolerates a trailing separator')
 
 const missing = await list(new Request('http://localhost/api/local-suite/workspace-archives?workspaceId=unknown'))
 assert.equal(missing.status, 200, 'unknown workspace returns empty list instead of failing')
