@@ -29,11 +29,11 @@
       "versions": [
         {
           "version": "1.15.0",
-          "publishTimestamp": 1798106159,
+          "publishTimestamp": 1798106624,
           "source": {
             "type": "git",
             "url": "https://github.com/FaustDream/dsh-local-plugins",
-            "commit": "f822bf75eb5f3deb69fe2abc59bce8044ba37d17",
+            "commit": "fa82235a7ba14011508ceded9b7c6e0b57ae14b9",
             "path": "packages/dsh-local-suite"
           },
           "engines": {
