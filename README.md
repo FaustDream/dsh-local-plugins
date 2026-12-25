@@ -23,6 +23,7 @@
 公开分发（其他人可直接搜索安装）：
 
 - **Plugins → Discover**：添加索引源 `https://cdn.jsdelivr.net/gh/FaustDream/dsh-local-plugins@main/site/index.json`，即可搜索 `dsh-local-suite` 并安装；若已收录进 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)，也可以直接使用其索引 `https://cdn.jsdelivr.net/npm/dsh-plugin-catalog/index.json` 或 `dshmarket` 插件市场搜索安装。
+- **统一索引（所有自用插件共用一个源）**：上面的 `site/index.json` 是唯一的共享 Discover 索引，除本仓库插件外，也汇总 `index-sources.json` 里登记的其它插件仓库（当前含 `dsh-smart-model-router`），由 `scripts/sync-external-index.mjs` 与 `.github/workflows/sync-index.yml` 自动同步（每 20 分钟兜底，也可手动 `gh workflow run sync-index.yml -R FaustDream/dsh-local-plugins` 立即同步）。新插件要上架到 Discover，只需把它的仓库/目录加进 `index-sources.json`，不要另建 `site/index.json`。
 - **命令行**：`dsh plugin --profile <profile> add github:FaustDream/dsh-local-plugins#path:packages/dsh-local-suite`，或安装 GitHub Release 预构建包 `dsh plugin --profile <profile> add https://github.com/FaustDream/dsh-local-plugins/releases/download/v<version>/dsh-local-suite-<version>.tgz`。
 - 兼容范围由 `packages/dsh-local-suite/package.json` 的 `engines.dsh` 声明（当前 `>=0.2.2-rc.1 <0.4.0-0`），索引条目同步声明；Discover 会按运行中的 DSH 版本自动挑选兼容版本。
 
