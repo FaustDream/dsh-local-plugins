@@ -81,19 +81,8 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --access public --ignore-scripts
 
-      - name: Update market index
-        if: steps.meta.outputs.released == 'false'
-        env:
-          NPM_PUBLISHED: ${{ env.NPM_TOKEN != '' && 'true' || 'false' }}
-        run: node scripts/update-index.mjs
-
-      - name: Commit updated market index
+      - name: Note the shared Discover index
         if: steps.meta.outputs.released == 'false'
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/index.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: publish dsh-local-suite ${{ steps.meta.outputs.version }} [skip ci]"
-            git push
-          fi
+          echo "Discover index: https://cdn.jsdelivr.net/gh/FaustDream/dsh-plugin-library@main/index.json"
+          echo "Trigger immediate sync: gh workflow run sync-index.yml -R FaustDream/dsh-plugin-library"
