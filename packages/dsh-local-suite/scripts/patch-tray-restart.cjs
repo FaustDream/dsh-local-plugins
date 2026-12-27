@@ -72,7 +72,7 @@ const oldCtor = [
   '\t\t\t}',
   '\t\t});',
   '\t} catch (error) {',
-  '\t\tconsole.warn("desktop tray: unavailable", error);'
+  '\t\tconsole.warn("desktop tray: unavailable", error);',
 ].join('\n');
 const newCtor = [
   '\t\t\trestart: () => {',
@@ -85,7 +85,29 @@ const newCtor = [
   '\t\t\t}',
   '\t\t});',
   '\t} catch (error) {',
-  '\t\tconsole.warn("desktop tray: unavailable", error);'
+  '\t\tconsole.warn("desktop tray: unavailable", error);',
+].join('\n');
+// DSH 0.4 indents createDesktopTray one level deeper and provides relaunchArguments.
+const oldCtorV4 = [
+  '\t\t\t\tquit: () => {',
+  '\t\t\t\t\tapp.quit();',
+  '\t\t\t\t}',
+  '\t\t\t});',
+  '\t\t} catch (error) {',
+  '\t\t\tconsole.warn("desktop tray: unavailable", error);',
+].join('\n');
+const newCtorV4 = [
+  '\t\t\t\trestart: () => {',
+  '\t\t\t\t\tif (quitting) return;',
+  '\t\t\t\t\tapp.relaunch({ args: relaunchArguments(process.argv) });',
+  '\t\t\t\t\tquitWithoutConfirmation();',
+  '\t\t\t\t},',
+  '\t\t\t\tquit: () => {',
+  '\t\t\t\t\tapp.quit();',
+  '\t\t\t\t}',
+  '\t\t\t});',
+  '\t\t} catch (error) {',
+  '\t\t\tconsole.warn("desktop tray: unavailable", error);',
 ].join('\n');
 
 function replaceOnce(text, from, to, label) {
@@ -106,7 +128,11 @@ if (!apply) {
 if (!fs.existsSync(backup)) fs.copyFileSync(asar, backup);
 
 main = replaceOnce(main, oldMenu, newMenu, 'tray menu');
-main = replaceOnce(main, oldCtor, newCtor, 'tray options');
+if (main.includes(oldCtorV4)) {
+  main = replaceOnce(main, oldCtorV4, newCtorV4, 'tray options (0.4)');
+} else {
+  main = replaceOnce(main, oldCtor, newCtor, 'tray options (0.3)');
+}
 const newMain = Buffer.from(main, 'utf8');
 const delta = newMain.length - meta.size;
 const hash = crypto.createHash('sha256').update(newMain).digest('hex');

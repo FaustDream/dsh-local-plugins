@@ -1,6 +1,6 @@
 {
   "name": "dsh-local-suite",
-  "version": "1.24.0",
+  "version": "1.24.1",
   "type": "module",
   "description": "One DSH bundle grouped by domain: visibility & sidebar, conversation tabs, more-menu tidy, folder & file preview/edit, session workspace move, rainbow composer border, skill management/market, Codex-style reasoning effort slider (dsh-codex-effort-slider 2.0.6), batch market maintenance with safety net (local link-plugin snapshots and DSH desktop update fallback), Archive Manager 1.12 (archive/restore/favorite/preview/batch cleanup of sessions, batch journal & restore, and four agent archive tools with a live on/off switch), the 会话简报侧栏 (dsh-brief-sidebar 0.9.90), billion-context 0.1.219 (percent-based context compression with 350K@400K threshold, million-context ready, conflict checks and a dedicated 上下文压缩 settings tab), dsh-prompt-rewriter 1.14.0 (in-place prompt enhancement with workbuddy rules), dsh-rewind-plugin 0.29.0 (in-window rewind with workspace file restore), and an 关于和更新 tab that only flags which merged upstream plugins have a newer release. Compatible with DSH 0.4 v3 workspaces; market preview and update panel duplicated by DSH 0.4 built-ins were removed.",
   "license": "MIT",

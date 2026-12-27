@@ -161,7 +161,7 @@ DSH 内置「添加到对话」只注册在文件目标上，因此插件给目�
 
 合入上游插件、修改 `inject`、启停 bundle 或排查 DSH 崩溃前，先读 [AGENTS.md](AGENTS.md)；历史事故与防复发门禁见 [docs/PROBLEM-CATALOG.md](docs/PROBLEM-CATALOG.md)。核心红线：禁止手改 profile 的 `cordis.patch.yml` / `package.json`，禁止批量删 `disabled: true`，禁止 `set_plugin` 先 false 再 true，重载本地插件只发一次 `set_plugin enabled:true` 并核对 `application`。
 
-Windows 托盘右键菜单的「重启」来自对 Desktop `resources/app.asar` 内 `lib/main.js` 的增量补丁（调用 `app.relaunch()` + `quitWithoutConfirmation()`，并同步更新 ASAR 偏移与 SHA256 完整性块；原包备份为 `app.asar.bak-tray-restart`）。DSH 升级覆盖 `app.asar` 后，运行 `node scripts/patch-tray-restart.cjs --apply` 可重新打上，重启 DSH 生效；不带参数仅做只读检查。
+Windows 托盘右键菜单的「重启」来自对 Desktop `resources/app.asar` 内 `lib/main.js` 的增量补丁（调用 `app.relaunch({ args: relaunchArguments(process.argv) })` + `quitWithoutConfirmation()`，并同步更新 ASAR 偏移与 SHA256 完整性块；原包备份为 `app.asar.bak-tray-restart`）。脚本同时支持 DSH 0.3 与 0.4 的代码布局；DSH 升级覆盖 `app.asar` 后，运行 `node scripts/patch-tray-restart.cjs --apply` 可重新打上，重启 DSH 生效；不带参数仅做只读检查。
 
 ## 测试
 
