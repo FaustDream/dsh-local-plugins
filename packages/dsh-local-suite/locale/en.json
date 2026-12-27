@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Local tools suite",
-    "description": "One plugin for cross-workspace session move, rainbow composer border, sidebar tidy, unified folder & file tools (one menu for create, rename, delete, add-to-chat and editable preview), skill management, conversation tab renaming and entry-menu trimming, with all feature settings in one integrated settings page.",
+    "description": "One plugin for cross-workspace session move, rainbow composer border, sidebar tidy, unified folder & file tools (one menu for create, rename, delete, add-to-chat and editable preview), skill management, Codex-style reasoning effort slider (dsh-codex-effort-slider 2.0.6: continuous slider with 17 motion and appearance settings), batch market maintenance (batch update with rollback, local plugin snapshots, DSH desktop update fallback), Archive Manager 1.12 (archive/restore/favorite/preview/batch tidy of sessions, four agent archive tools with a live on/off switch), the session brief sidebar (dsh-brief-sidebar 0.9.90: the 概要 tab with todo / plan files / deliverables / references), conversation tab renaming and entry-menu trimming, plus an 关于和更新 tab that only flags which merged upstream plugins have a newer release, billion-context 0.1.219 (percent-based context compression: 350K on a 400K window, automatic scaling to 1M, conflict checks and a dedicated settings tab), dsh-prompt-rewriter 1.14.0 (in-place draft enhancement), dsh-rewind-plugin 0.29.0 (in-window rewind with workspace file restore), with all feature settings in one integrated settings page. Compatible with DSH 0.4 v3 workspaces; built-in-duplicated market preview and update panel were removed.",
     "detail": "docs/DETAIL.md"
   }
 }

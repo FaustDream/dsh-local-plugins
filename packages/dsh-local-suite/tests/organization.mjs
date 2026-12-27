@@ -11,7 +11,7 @@ const source = fs.readFileSync(path.join(dir, 'client.js'), 'utf8')
 assert.ok(source.includes('const FEATURE_CATALOG = Object.freeze(['), 'client declares FEATURE_CATALOG')
 assert.ok(source.includes('FEATURE_CATALOG.map(item => item.id)'), 'apply mounts by catalog order')
 const ids = [...source.matchAll(/features\.push\(\['([^']+)', make_/g)].map(m => m[1])
-assert.equal(ids.length, 9, 'nine features mounted')
+assert.equal(ids.length, 17, 'seventeen features mounted')
 for (const id of ids) {
   assert.ok(source.includes(`{ id: '${id}', domain:`), `catalog declares ${id}`)
 }
@@ -29,8 +29,11 @@ for (const fn of ['json', 'errorOf', 'httpError']) {
   assert.ok(common.includes(`export function ${fn}(`), `host-common exports ${fn}`)
 }
 assert.ok(common.includes('export async function readJsonObject('), 'host-common exports readJsonObject')
+assert.ok(common.includes('export function isSameOriginPost('), 'host-common exports isSameOriginPost')
 const hostFiles = fs.readdirSync(dir).filter(name => /^host-.*\.js$/.test(name) && name !== 'host-common.js')
-assert.equal(hostFiles.length, 7, 'seven route modules')
+assert.equal(hostFiles.length, 17, 'sixteen host modules plus the archive tools toggle helper')
+const indexSource = fs.readFileSync(path.join(dir, 'index.js'), 'utf8')
+assert.equal((indexSource.match(/^  \['[a-z-]+', [a-zA-Z0-9]+\],$/gm) || []).length, 16, 'index still mounts sixteen host modules')
 for (const name of hostFiles) {
   const content = fs.readFileSync(path.join(dir, name), 'utf8')
   assert.ok(content.includes("from './host-common.js'"), `${name} imports shared helpers`)

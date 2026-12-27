@@ -136,7 +136,7 @@ const wrapper = sandbox.__definition.factory(() => React)
 wrapper.apply(ctx)
 let chatFeature
 for (const plugin of plugins) {
-  if (JSON.stringify(plugin.inject ?? []) === JSON.stringify(['slots', 'locale', 'conversation', 'sessions'])) {
+  if (JSON.stringify(plugin.inject ?? []) === JSON.stringify(['slots', 'locale', 'conversation', 'sessions', 'uiConversation'])) {
     chatFeature = plugin
   }
 }

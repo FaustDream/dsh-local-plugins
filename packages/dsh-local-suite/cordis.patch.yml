@@ -2,3 +2,29 @@
 - insert:
     - id: local-suite
       name: 'dsh-local-suite'
+# billion-context 0.1.219 compaction gate (merged into local-suite).
+# host-billion-context-gate.js provides `biliBasicCompactionPolicy`, so each
+# agent preset waits for the gate before mounting DSH's native compaction rows.
+- id: compaction-basic
+  config:
+    auto: false
+- id: preset-standard
+  inject: [biliBasicCompactionPolicy]
+- id: preset-chat
+  inject: [biliBasicCompactionPolicy]
+- id: preset-ptc
+  inject: [biliBasicCompactionPolicy]
+- id: preset-minimal
+  inject: [biliBasicCompactionPolicy]
+- id: preset-cordis
+  inject: [biliBasicCompactionPolicy]
+- id: llm-deepseek
+  config:
+    retryPolicy:
+      mode: normal
+      retryableCodes: [EMPTY_RESPONSE, RATE_LIMIT, SERVER, TIMEOUT, TRANSPORT, MALFORMED_RESPONSE]
+- id: llm-deepseek-account
+  config:
+    retryPolicy:
+      mode: normal
+      retryableCodes: [EMPTY_RESPONSE, RATE_LIMIT, SERVER, TIMEOUT, TRANSPORT, MALFORMED_RESPONSE]

@@ -16,7 +16,7 @@ import {
   zstdCompressSync,
   zstdDecompressSync,
 } from 'node:zlib'
-import { errorOf } from './host-common.js'
+import { errorOf, workspaceMainDirectory } from './host-common.js'
 import {
   appendFile,
   copyFile,
@@ -171,6 +171,9 @@ export function apply(ctx, config = {}) {
 
   const persistence = () => ctx.sessionPersistence
   const registry = () => ctx.workspaceRegistry
+  /** DSH 0.4 v3 workspaces expose defaultEnvironmentId instead of `path`. */
+  const mainDir = (workspace, registryApi = registry()) =>
+    workspaceMainDirectory(registryApi, workspace) || undefined
 
   function storageRoot() {
     const configured = persistence()?.config?.root
@@ -184,12 +187,13 @@ export function apply(ctx, config = {}) {
   }
 
   function workspaceView(workspace) {
+    const directory = workspaceMainDirectory(registry(), workspace)
     return {
       id: String(workspace.id),
       title: workspace.title,
-      path: workspace.path,
+      path: directory,
       sessionIds: [...workspace.sessionIds].map(String),
-      virtual: isVirtual(workspace.path),
+      virtual: isVirtual(directory),
     }
   }
 
@@ -245,6 +249,7 @@ export function apply(ctx, config = {}) {
     const workspaces = registry().list()
     return workspaces.find((workspace) => String(workspace.id) === String(target))
       ?? workspaces.find((workspace) => workspace.title === target)
+      ?? workspaces.find((workspace) => samePath(workspaceMainDirectory(registry(), workspace), target))
   }
 
   /** Serialized through the same queue as moves so two creates cannot race on the title. */
@@ -255,9 +260,7 @@ export function apply(ctx, config = {}) {
   async function createGroupUnlocked(rawName) {
     const name = typeof rawName === 'string' ? rawName.trim() : ''
     if (name === '' || name.length > 80) throw new Error('虚拟分组名必须是 1–80 个字符')
-    if (registry().list().some((workspace) => workspace.title === name)) {
-      throw new Error(`已存在同名工作区或虚拟分组：${name}`)
-    }
+    // DSH 0.4 allows duplicate workspace titles; identity is the workspace id.
     const slug = name
       .replace(/[^\p{L}\p{N}._-]+/gu, '-')
       .replace(/^-+|-+$/g, '')
@@ -344,11 +347,11 @@ export function apply(ctx, config = {}) {
       // overlay is installed, its moveSessionToWorkspace detaches the live
       // agent handle, rewrites the log with backup, refreshes the projection
       // cache and re-attaches at the new cwd — safe for resident sessions too.
-      const registryApi = registry()
-      if (typeof registryApi?.moveSessionToWorkspace === 'function') {
-        let destinationWorkspace = registry().list().find(workspace =>
-          String(workspace.id) === target || workspace.title === target || samePath(workspace.path, target),
-        )
+        const registryApi = registry()
+        if (typeof registryApi?.moveSessionToWorkspace === 'function') {
+          let destinationWorkspace = registry().list().find(workspace =>
+            String(workspace.id) === target || workspace.title === target || samePath(mainDir(workspace, registryApi), target),
+          )
         if (destinationWorkspace === undefined && allowCreate) {
           destinationWorkspace = workspaceView(await createGroupUnlocked(target))
         }
@@ -363,7 +366,7 @@ export function apply(ctx, config = {}) {
         if (result && result.ok === true) {
           return {
             moved: true, delegated: true, sessionId,
-            from: fromCwd, to: destinationWorkspace.path,
+            from: fromCwd, to: mainDir(destinationWorkspace),
             workspaceId: destinationWorkspace.id,
             ...result,
           }
@@ -393,6 +396,7 @@ export function apply(ctx, config = {}) {
       let destination
       let createdDestination = false
       let destDir
+      let destPath
       let sourceWorkspace
       let backupFile
       let tempFile
@@ -429,11 +433,15 @@ export function apply(ctx, config = {}) {
           destination = await createGroupUnlocked(target)
           createdDestination = true
         }
-        if (samePath(fromCwd, destination.path)) {
-          return { changed: false, sessionId, workspaceId: String(destination.id), cwd: destination.path }
+        destPath = mainDir(destination)
+        if (destPath === undefined || destPath === '') {
+          throw new Error(`目标工作区没有可用的主目录：${target}`)
+        }
+        if (samePath(fromCwd, destPath)) {
+          return { changed: false, sessionId, workspaceId: String(destination.id), cwd: destPath }
         }
 
-        destDir = path.join(root, projectKey(destination.path), path.basename(sourceDir))
+        destDir = path.join(root, projectKey(destPath), path.basename(sourceDir))
         if (normalizePath(destDir) === normalizePath(sourceDir)) throw new Error('源目录与目标目录相同')
         try {
           await stat(destDir)
@@ -457,7 +465,7 @@ export function apply(ctx, config = {}) {
         backupFile = `${sourceFile}.bak-session-move-${stamp}`
         tempFile = `${sourceFile}.tmp-session-move-${stamp}`
         await copyFile(sourceFile, backupFile)
-        const rewritten = await rewrittenLog(sourceFile, destination.path)
+        const rewritten = await rewrittenLog(sourceFile, destPath)
         if (rewritten.id !== sessionId) {
           throw new Error('会话日志头里的会话 id 与要移动的会话不一致，拒绝移动')
         }
@@ -469,7 +477,7 @@ export function apply(ctx, config = {}) {
         logReplaced = true
 
         const workspaces = registry().list()
-        sourceWorkspace = workspaces.find((workspace) => samePath(workspace.path, fromCwd))
+        sourceWorkspace = workspaces.find((workspace) => samePath(mainDir(workspace), fromCwd))
           ?? workspaces.find((workspace) => workspace.sessionIds.includes(sessionId))
         destinationHadSession = destination.sessionIds.includes(sessionId)
 
@@ -481,9 +489,9 @@ export function apply(ctx, config = {}) {
         // WorkspaceRegistry caches cold headers by id. Publish the rewritten
         // header into that cache before asking the public attach API to
         // validate and durably update the workspace account.
-        const newHeader = { ...snapshot.header, cwd: destination.path }
+        const newHeader = { ...snapshot.header, cwd: destPath }
         internal.headers?.set?.(sessionId, newHeader)
-        internal.sessionPaths?.set?.(sessionId, destination.path)
+        internal.sessionPaths?.set?.(sessionId, destPath)
         internal.missingSessionPaths?.delete?.(sessionId)
         internal.invalidSessionPaths?.delete?.(sessionId)
         registryTouched = true
@@ -495,7 +503,7 @@ export function apply(ctx, config = {}) {
         }
         await destination.attachSession(sessionId)
         const verified = await persistence().stat(sessionId)
-        if (verified?.header.cwd !== destination.path) {
+        if (verified?.header.cwd !== destPath) {
           throw new Error('移动后核验失败：持久化的 cwd 未指向目标工作区')
         }
       } catch (error) {
@@ -523,7 +531,7 @@ export function apply(ctx, config = {}) {
         if (createdDestination && destination !== undefined) {
           try {
             await registry().delete(destination.id)
-            await rm(destination.path, { recursive: true, force: true })
+            await rm(destPath, { recursive: true, force: true })
           } catch (failure) {
             rollbackFailures.push(`清理新建分组: ${errorOf(failure)}`)
           }
@@ -535,7 +543,7 @@ export function apply(ctx, config = {}) {
               at: new Date().toISOString(),
               sessionId,
               from: fromCwd,
-              to: destination?.path,
+              to: destPath,
               ok: false,
               error: errorOf(error),
               rollbackFailures,
@@ -553,7 +561,7 @@ export function apply(ctx, config = {}) {
         at: new Date().toISOString(),
         sessionId,
         from: fromCwd,
-        to: destination.path,
+        to: destPath,
         workspaceId: String(destination.id),
         backup: path.join(destDir, path.basename(backupFile)),
       }
@@ -567,7 +575,7 @@ export function apply(ctx, config = {}) {
         changed: true,
         sessionId,
         from: fromCwd,
-        to: destination.path,
+        to: destPath,
         workspaceId: String(destination.id),
         workspaceTitle: destination.title,
         backup: entry.backup,

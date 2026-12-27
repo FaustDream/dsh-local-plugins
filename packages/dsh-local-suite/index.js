@@ -1,7 +1,7 @@
 /**
  * dsh-local-suite — host half.
  *
- * One bundle, one plugin row, seven independent host modules. Each module
+ * One bundle, one plugin row, sixteen independent host modules. Each module
  * declares its own `inject` list; this entry mounts every module through its
  * own `ctx.inject(...)` scope so a missing optional service pauses only the
  * feature that needs it instead of blocking the whole bundle. A module that
@@ -16,7 +16,18 @@ import * as skillManager from './host-skill-manager.js'
 import * as skillMarket from './host-skill-market.js'
 import * as fileEditor from './host-file-editor.js'
 import * as workspaceArchives from './host-archived-sessions.js'
+import * as marketUpdater from './host-market-updater.js'
+import * as marketExpand from './host-market-expand.js'
+import * as archiveManager from './host-archive-manager.js'
+import * as upstreamMonitor from './host-upstream-monitor.js'
+import * as briefSidebar from './host-brief-sidebar.js'
+import * as billionContext from './host-billion-context.js'
+import * as billionContextGate from './host-billion-context-gate.js'
+import * as promptRewriter from './host-prompt-rewriter.js'
+import * as rewind from './host-rewind.js'
+import { Config } from './suite-config.js'
 
+export { Config }
 export const name = 'dsh-local-suite'
 
 const HOST_MODULES = [
@@ -27,6 +38,15 @@ const HOST_MODULES = [
   ['skill-market', skillMarket],
   ['file-editor', fileEditor],
   ['workspace-archives', workspaceArchives],
+  ['market-updater', marketUpdater],
+  ['market-expand', marketExpand],
+  ['archive-manager', archiveManager],
+  ['upstream-monitor', upstreamMonitor],
+  ['brief-sidebar', briefSidebar],
+  ['billion-context', billionContext],
+  ['billion-context-gate', billionContextGate],
+  ['prompt-rewriter', promptRewriter],
+  ['rewind', rewind],
 ]
 
 function reportFailure(ctx, label, error) {
@@ -43,8 +63,17 @@ function reportFailure(ctx, label, error) {
  */
 function mountModule(ctx, config, label, module) {
   const start = (scope) => {
+    const onCleanup = (cleanup) => {
+      if (typeof cleanup !== 'function') return
+      scope.effect(() => () => Promise.resolve(cleanup()).catch((error) => reportFailure(ctx, `${label} cleanup`, error)))
+    }
     try {
-      module.apply(scope, config)
+      const result = module.apply(scope, config)
+      if (result && typeof result.then === 'function') {
+        result.then(onCleanup).catch((error) => reportFailure(ctx, label, error))
+      } else {
+        onCleanup(result)
+      }
     } catch (error) {
       reportFailure(ctx, label, error)
     }

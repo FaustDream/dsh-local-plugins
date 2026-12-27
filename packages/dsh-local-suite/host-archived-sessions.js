@@ -7,10 +7,13 @@
  * conversations belonging to the workspace the user right-clicked.
  */
 import path from 'node:path'
-import { json } from './host-common.js'
+import { json, workspaceMainDirectory } from './host-common.js'
 
 export const name = 'dsh-local-suite-archived-sessions'
-export const inject = ['connection', 'workspaceRegistry', 'workspaces', 'sessionPersistence', 'sessionQuery']
+// Note: `workspaces` is a client-only service on DSH 0.4; depending on it here
+// would keep this module from ever starting. The ctx.workspaces snapshot below
+// is consumed opportunistically when a host exposes it.
+export const inject = ['connection', 'workspaceRegistry', 'sessionPersistence', 'sessionQuery']
 
 const LIST_PATH = '/api/local-suite/workspace-archives'
 const RESTORE_PATH = '/api/local-suite/workspace-archives-restore'
@@ -59,14 +62,17 @@ export function apply(ctx) {
     // Resolve against both so the panel never fails with "workspace not found".
     const workspace = registryWorkspaces.find((item) =>
       (workspaceId !== '' && String(item.id) === workspaceId)
-      || (workspacePath !== '' && samePath(item.path, workspacePath)),
+      || (workspacePath !== '' && samePath(workspaceMainDirectory(ctx.workspaceRegistry, item), workspacePath)),
     ) ?? uiWorkspaces.find((item) =>
       (workspaceId !== '' && String(item.workspaceId ?? item.id) === workspaceId)
       || (workspacePath !== '' && samePath(item.path ?? item.cwd, workspacePath))
       || (workspaceTitle !== '' && item.title === workspaceTitle),
     )
     const resolvedId = workspace?.id ?? workspace?.workspaceId ?? workspaceId
-    const resolvedPath = workspace?.path ?? workspacePath
+    const workspaceDirectory = workspace !== undefined
+      ? (workspaceMainDirectory(ctx.workspaceRegistry, workspace) || workspace.path || '')
+      : ''
+    const resolvedPath = workspaceDirectory || workspacePath
     const resolvedTitle = workspace?.title ?? workspaceTitle
 
     const archived = archivedIdsOf(ctx.workspaceRegistry)
@@ -85,7 +91,7 @@ export function apply(ctx) {
       const matchesPath = resolvedPath !== '' && samePath(header.cwd, resolvedPath)
       const matchesId = resolvedId !== '' && String(header.workspaceId ?? '') === resolvedId
       if (workspace !== undefined) {
-        if (!samePath(header.cwd, workspace.path) && !matchesId) continue
+        if (!samePath(header.cwd, workspaceDirectory) && !matchesId) continue
       } else if (resolvedPath !== '') {
         if (!matchesPath && !matchesId) continue
       } else if (resolvedId !== '') {

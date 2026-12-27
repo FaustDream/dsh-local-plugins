@@ -242,8 +242,11 @@ await test('apply registers the tool and command and exposes two undo functions'
   assert.equal(cleanups.length, 2)
 })
 
-await test('create_group rejects duplicates and bad names and cleans nothing on success', async () => {
-  await assert.rejects(() => tool.execute({ action: 'create_group', name: 'Workspace A' }), /同名/)
+await test('create_group allows duplicate titles on DSH 0.4 and rejects bad names', async () => {
+  const sameTitle = await tool.execute({ action: 'create_group', name: 'Workspace A' })
+  assert.equal(sameTitle.created, true, '0.4 workspace identity is by id, so a duplicate title is allowed')
+  await registry.delete(sameTitle.workspace.id)
+  await rm(sameTitle.workspace.path, { recursive: true, force: true })
   await assert.rejects(() => tool.execute({ action: 'create_group', name: 'x'.repeat(81) }), /1–80/)
   await assert.rejects(() => tool.execute({ action: 'create_group', name: '   ' }), /1–80/)
   const created = await tool.execute({ action: 'create_group', name: '归档 分组' })

@@ -7,10 +7,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { mkdtemp, mkdir, writeFile, readFile, stat as fsStat, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, isAbsolute } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { join, dirname, isAbsolute } from 'node:path'
+import { pathToFileURL, fileURLToPath } from 'node:url'
 
-const moduleUrl = pathToFileURL(join(process.cwd(), 'host-folder-ops.js')).href
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const moduleUrl = pathToFileURL(join(root, 'host-folder-ops.js')).href
 const mod = await import(moduleUrl)
 
 const results = []
@@ -62,7 +63,7 @@ check('registers three mutation routes',
   && handlers.has('/api/local-suite/folder-delete'))
 check('routes accept POST only',
   [...handlers.values()].every((def) => def.methods.includes('POST')))
-const indexSource = await readFile(join(process.cwd(), 'index.js'), 'utf8')
+const indexSource = await readFile(join(root, 'index.js'), 'utf8')
 check('host index mounts the folder-ops module',
   indexSource.includes("from './host-folder-ops.js'") && indexSource.includes("['folder-ops', folderOps]"))
 

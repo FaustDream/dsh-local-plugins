@@ -26,7 +26,7 @@ check('rejects malformed addresses', parseSessionFileAddress('https://example.co
 check('registers read and save routes', source.includes("'/api/local-suite/session-file'") && source.includes("'/api/local-suite/session-file-save'"))
 check('uses authenticated connection fetch', source.includes('connection.fetch.register'))
 check('resolves addresses against session cwd', source.includes('session?.header?.cwd') && source.includes('isAbsoluteWorkspacePath'))
-check('supports cold sessions through workspaceFiles.scopeOf', source.includes('workspaceFiles?.scopeOf') && source.includes('workspaceRoot'))
+check('supports cold sessions through workspaceFiles.scopeOf (0.4 roots and legacy workspaceRoot)', source.includes('workspaceFiles?.scopeOf') && source.includes('roots') && source.includes('workspaceRoot'))
 check('confines files to the session workspace', source.includes('ctx.fs.contains(root, target)') && source.includes("rootMapped === undefined"))
 check('guards writes with versions', source.includes('replaceIfVersion') && source.includes('file changed since it was opened'))
 check('backs up before saving when enabled', source.includes('backup === false') && source.includes('.bak'))
@@ -118,7 +118,13 @@ const cleanups = []
 const ctx = {
   fs: fsMock,
   sessions: { get(id) { return id === 's1' ? { header: { cwd: ws } } : undefined } },
-  workspaceFiles: { async scopeOf(id) { return id === 'cold-1' ? { workspaceRoot: ws } : undefined } },
+  workspaceFiles: {
+    async scopeOf(id) {
+      if (id === 'cold-1') return { workspaceRoot: ws }
+      if (id === 'cold-2') return { roots: [{ host: { kind: 'remote' }, rootDir: '/nowhere' }, { host: { kind: 'local' }, rootDir: ws }] }
+      return undefined
+    },
+  },
   connection: {
     fetch: {
       register({ path: routePath, fetch }) {
@@ -156,6 +162,10 @@ check('registers exactly two routes', routes.size === 2 && typeof readRoute === 
   check('reads a file of the session workspace', status === 200 && body.content === 'hello\n' && typeof body.version === 'string' && body.name === 'notes.md')
   const cold = await jsonOf(await get(addressOf('cold-1', ['sub', 'a.json'])))
   check('reads a cold session through workspaceFiles.scopeOf', cold.status === 200 && cold.body.content === '{"a":1}\n')
+  const cold04 = await jsonOf(await get(addressOf('cold-2', ['notes.md'])))
+  check('reads a 0.4 cold session through the local root in scope.roots', cold04.status === 200 && cold04.body.content === 'hello\n')
+  const remote = await jsonOf(await get(addressOf('s1', ['notes.md']) + '?host=exec-1'))
+  check('refuses a remote execution host address', remote.status === 400)
   const absolute = await jsonOf(await get(addressOf('s1', [notesHost])))
   check('accepts an absolute address only when it is inside the workspace', absolute.status === 200 && absolute.body.content === 'hello\n')
 }

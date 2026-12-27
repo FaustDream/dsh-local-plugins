@@ -13,28 +13,39 @@ const createElement = (type, props, ...children) => ({
   props: { ...(props ?? {}), children: children.flat() },
   children: children.flat(),
 })
-const hooks = new Map()
+// Each component type gets its own hook store, mirroring React's per-instance hooks.
+const stores = new Map()
+let hooks = new Map()
+let effectRan = new Set()
 let index = 0
-const reset = () => { hooks.clear(); index = 0 }
+let effectIndex = 0
+const reset = () => { stores.clear() }
 const useState = (initial) => {
   const i = index++
-  if (!(i in hooks)) hooks.set(i, typeof initial === 'function' ? initial() : initial)
-  return [hooks.get(i), (v) => hooks.set(i, typeof v === 'function' ? v(hooks.get(i)) : v)]
+  const store = hooks
+  if (!store.has(i)) store.set(i, typeof initial === 'function' ? initial() : initial)
+  return [store.get(i), (v) => store.set(i, typeof v === 'function' ? v(store.get(i)) : v)]
 }
 const useRef = (v) => {
   const i = index++
-  if (!(i in hooks)) hooks.set(i, { current: v })
-  return hooks.get(i)
+  const store = hooks
+  if (!store.has(i)) store.set(i, { current: v })
+  return store.get(i)
 }
-const useEffect = () => {}
+const useEffect = (fn) => {
+  const i = effectIndex++
+  const ran = effectRan
+  if (!ran.has(i)) { ran.add(i); fn() }
+}
 const useLayoutEffect = () => {}
 const useSyncExternalStore = (subscribe, get) => {
   const i = index++
-  if (!hooks.has(i)) {
+  const store = hooks
+  if (!store.has(i)) {
     const box = { value: get(), unsub: subscribe(() => { box.value = get() }) }
-    hooks.set(i, box)
+    store.set(i, box)
   }
-  return hooks.get(i).value
+  return store.get(i).value
 }
 const React = {
   createElement, useState, useRef, useEffect, useLayoutEffect, useSyncExternalStore,
@@ -42,8 +53,17 @@ const React = {
 }
 const storage = new Map()
 const localStorage = { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)) }
+const fetchLog = []
+let hostArchiveTools = true
+const fakeFetch = async (url, init = {}) => {
+  fetchLog.push({ url: String(url), method: init.method || 'GET', headers: init.headers || {}, body: init.body })
+  if (String(url) !== '/api/local-suite/archive-tools') throw new Error('unexpected url ' + url)
+  if ((init.method || 'GET') === 'POST') hostArchiveTools = JSON.parse(init.body).enabled
+  return { ok: true, status: 200, json: async () => ({ enabled: hostArchiveTools }) }
+}
 const sandbox = {
   localStorage,
+  fetch: fakeFetch,
   window: { localStorage, __ModuleLoader__: { load: (m) => { sandbox.loaded = m } } },
   console,
 }
@@ -60,12 +80,19 @@ const collect = (node, out = []) => {
       inst.setState = () => {}
       return collect(inst.render(), out)
     }
+    let store = stores.get(node.type)
+    if (!store) { store = { hooks: new Map(), effectRan: new Set() }; stores.set(node.type, store) }
+    hooks = store.hooks
+    effectRan = store.effectRan
+    index = 0
+    effectIndex = 0
     return collect(node.type(node.props), out)
   }
   out.push(node)
   for (const child of node.children ?? []) collect(child, out)
   return out
 }
+const renderTree = () => collect(renderer())
 
 const disposed = []
 const mounted = []
@@ -88,16 +115,21 @@ api.apply({
     return entry
   },
 })
-assert.equal(mounted.length, 9, 'nine child plugins mounted by default')
+assert.equal(mounted.length, 17, 'seventeen child plugins mounted by default')
 assert.ok(renderer, 'integrated settings slot registered')
 
 reset()
-const checkboxes = collect(renderer()).filter(n => n.type?.name === 'SuiteSwitch' && n.props?.switchKey)
-assert.equal(checkboxes.length, 6, 'six small features have switches')
+renderTree()
+await new Promise(r => setTimeout(r, 0))
+renderTree()
+await new Promise(r => setTimeout(r, 0))
+const checkboxes = renderTree().filter(n => n.type?.name === 'SuiteSwitch' && n.props?.switchKey)
+assert.equal(checkboxes.length, 15, 'fourteen small features plus the host-side archive tools switch')
 assert.ok(checkboxes.every(c => c.props.checked === true), 'all switches default on')
 assert.deepEqual(checkboxes.map(c => c.props.switchKey), [
-  'visibility', 'conversationTabs', 'folderChat', 'workspaceArchives', 'fileEditor', 'skills',
+  'visibility', 'conversationTabs', 'folderChat', 'workspaceArchives', 'fileEditor', 'skills', 'effortSlider', 'referenceCollapse', 'marketExpand', 'archiveManager', 'briefSidebar', 'billionContext', 'promptEnhance', 'rewind', 'archiveTools',
 ])
+assert.ok(fetchLog.some(c => c.method === 'GET' && c.url === '/api/local-suite/archive-tools'), 'archive tools switch loads host state on mount')
 
 // Turning off visibility disposes both visibility child plugins immediately.
 const visibility = checkboxes.find(c => c.props.switchKey === 'visibility')
@@ -106,4 +138,40 @@ await Promise.resolve()
 assert.ok(disposed.some(p => p.apply.toString().includes('sidebar-tidy')), 'sidebar-tidy disposed')
 assert.ok(disposed.some(p => p.apply.toString().includes('entry-menu')), 'entry-menu disposed')
 assert.equal(JSON.parse(storage.get('dsh-local-suite:features:v1')).visibility, false, 'switch persisted')
+const referenceCollapse = checkboxes.find(c => c.props.switchKey === 'referenceCollapse')
+referenceCollapse.props.onChange(false)
+await Promise.resolve()
+assert.ok(disposed.some(p => p.apply.toString().includes("id: 'reference-collapse'")), 'reference-collapse disposed')
+assert.equal(JSON.parse(storage.get('dsh-local-suite:features:v1')).referenceCollapse, false, 'referenceCollapse switch persisted')
+const marketExpand = checkboxes.find(c => c.props.switchKey === 'marketExpand')
+marketExpand.props.onChange(false)
+await Promise.resolve()
+assert.ok(disposed.some(p => p.apply.toString().includes("id: 'market-expand'")), 'market-expand disposed')
+assert.equal(JSON.parse(storage.get('dsh-local-suite:features:v1')).marketExpand, false, 'marketExpand switch persisted')
+const archiveManager = checkboxes.find(c => c.props.switchKey === 'archiveManager')
+archiveManager.props.onChange(false)
+await Promise.resolve()
+assert.ok(disposed.some(p => Array.isArray(p.inject) && p.inject.includes('typert') && p.inject.includes('workspaces')), 'archive-manager disposed')
+assert.equal(JSON.parse(storage.get('dsh-local-suite:features:v1')).archiveManager, false, 'archiveManager switch persisted')
+const briefSidebar = checkboxes.find(c => c.props.switchKey === 'briefSidebar')
+briefSidebar.props.onChange(false)
+await Promise.resolve()
+assert.ok(disposed.some(p => p.apply.toString().includes('brief-sidebar: settings tab')), 'brief-sidebar disposed')
+assert.equal(JSON.parse(storage.get('dsh-local-suite:features:v1')).briefSidebar, false, 'briefSidebar switch persisted')
+
+// Archive chat tools switch talks to the host route (not localStorage) and flips live.
+const archiveTools = checkboxes.find(c => c.props.switchKey === 'archiveTools')
+archiveTools.props.onChange(false)
+await new Promise(r => setTimeout(r, 0))
+const post = fetchLog.find(c => c.method === 'POST' && c.url === '/api/local-suite/archive-tools')
+assert.ok(post, 'toggling archive tools POSTs to the host route')
+assert.equal(post.headers['x-local-suite-settings'], '1', 'POST carries the settings guard header')
+assert.deepEqual(JSON.parse(post.body), { enabled: false })
+assert.equal(hostArchiveTools, false, 'host state turned off')
+const afterOff = renderTree().filter(n => n.type?.name === 'SuiteSwitch' && n.props?.switchKey === 'archiveTools')
+assert.equal(afterOff[0].props.checked, false, 'switch reflects host state after toggle')
+assert.equal(JSON.parse(storage.get('dsh-local-suite:features:v1')).archiveTools, undefined, 'host-side toggle is not stored in browser localStorage')
+afterOff[0].props.onChange(true)
+await new Promise(r => setTimeout(r, 0))
+assert.equal(hostArchiveTools, true, 'toggling back restores tools')
 console.log('PASS 通用 master switches default on and gate child plugins')

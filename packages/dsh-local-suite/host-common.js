@@ -41,3 +41,42 @@ export async function readJsonObject(request) {
   }
   return value
 }
+
+/** True when a POST carries the expected custom header and is same-origin. */
+export function isSameOriginPost(request, headerName) {
+  if (request.headers.get(headerName) !== '1') return false
+  if (request.headers.get('sec-fetch-site') === 'cross-site') return false
+  const origin = request.headers.get('origin')
+  if (!origin) return true
+  try {
+    const parsed = new URL(origin)
+    const host = request.headers.get('host')
+    return !!host && parsed.origin === new URL(`${parsed.protocol}//${host}`).origin
+  } catch { return false }
+}
+
+/**
+ * Resolve a workspace's main directory across DSH versions.
+ *
+ * DSH 0.4 workspace storage v3 removed `Workspace.path` and `Workspace.status()`;
+ * the physical directory now lives in the default environment
+ * (`registry.environments.mainDirectory(workspace.defaultEnvironmentId)`).
+ * Older runtimes and client-side workspace views still expose `path` / `cwd`.
+ */
+export function workspaceMainDirectory(registry, workspace) {
+  if (workspace === null || workspace === undefined) return ''
+  for (const candidate of [workspace.path, workspace.cwd, workspace.mainDirectory, workspace.rootDir]) {
+    if (typeof candidate === 'string' && candidate !== '') return candidate
+  }
+  const environmentId = workspace.defaultEnvironmentId ?? workspace.record?.defaultEnvironmentId
+  if (environmentId !== undefined && environmentId !== null) {
+    const environments = registry?.environments
+    if (typeof environments?.mainDirectory === 'function') {
+      try {
+        const directory = environments.mainDirectory(environmentId)
+        if (typeof directory === 'string' && directory !== '') return directory
+      } catch {}
+    }
+  }
+  return ''
+}

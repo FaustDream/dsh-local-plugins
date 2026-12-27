@@ -1,0 +1,9 @@
+{
+  "name": "dsh-local-suite-billion-context",
+  "version": "0.1.219",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Upstream billion-context 0.1.219 host runtime, kept unmodified after the merge.",
+  "peerDependencies": {}
+}

@@ -19,10 +19,13 @@ const check = (name, pass, extra = '') => results.push(`${pass ? 'PASS' : 'FAIL'
 const row = id => new RegExp(`^\\s*- id: ${id}\\s*$`, 'm').test(patch)
 const rows = [...patch.matchAll(/^\s*- id: ([\w.-]+)\s*$/gm)].map(m => m[1])
 
+const expected = ['local-suite', 'compaction-basic', 'preset-standard', 'preset-chat', 'preset-ptc', 'preset-minimal', 'preset-cordis', 'llm-deepseek', 'llm-deepseek-account']
 check('bundle patch has one insert block', (patch.match(/^- insert:/gm) || []).length === 1)
 check('mounts local-suite row', row('local-suite'))
-check('patch mounts exactly one row', rows.length === 1 && rows[0] === 'local-suite', rows.join(','))
+check('patch mounts suite row plus billion-context gate rows', rows.length === expected.length && expected.every(id => rows.includes(id)), rows.join(','))
 check('no duplicate row ids in patch', new Set(rows).size === rows.length, rows.join(','))
+check('every agent preset waits for the bili compaction gate', ['preset-standard', 'preset-chat', 'preset-ptc', 'preset-minimal', 'preset-cordis'].every(id => new RegExp(`- id: ${id}\\n(?:[^\\n]*\\n)*?  inject: \\[biliBasicCompactionPolicy\\]`).test(patch)))
+check('native auto compaction stood down but /compact restored', /- id: compaction-basic\n  config:\n    auto: false/.test(patch) && !/- id: command-compact\n  disabled: true/.test(patch))
 
 const retired = ['file-add-to-chat', 'better-sidebar', 'sidebar-tidy', 'ui-composer-rainbow', 'session-workspace-move', 'browser-hub']
 check('retired standalone rows are absent', retired.every(id => !row(id)))

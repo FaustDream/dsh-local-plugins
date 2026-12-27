@@ -53,6 +53,7 @@ export function parseSessionFileAddress(address) {
     return {
       sessionId: decodeURIComponent(id),
       path: segments.map(decodeURIComponent).join('/'),
+      hostId: end === -1 ? undefined : new URLSearchParams(address.slice(end + 1).replace(/^#/, '')).get('host') ?? undefined,
     }
   } catch {
     return undefined
@@ -67,12 +68,18 @@ async function resolveFile(ctx, address, signal) {
   const parsed = parseSessionFileAddress(address)
   if (parsed === undefined) throw httpError(400, 'only session file addresses can be edited')
   if (parsed.path.includes('\0')) throw httpError(400, 'file address contains a NUL character')
+  if (parsed.hostId !== undefined && parsed.hostId !== 'local') {
+    throw httpError(400, 'editing files on a remote execution host is not supported')
+  }
   const session = ctx.sessions?.get?.(parsed.sessionId)
   let cwd = session?.header?.cwd
   if (typeof cwd !== 'string' || cwd.length === 0) {
     try {
       const scope = await ctx.workspaceFiles?.scopeOf?.(parsed.sessionId, signal)
-      cwd = scope?.workspaceRoot
+      // DSH 0.4 replaced WorkspaceFileScope.workspaceRoot with `roots`.
+      const roots = Array.isArray(scope?.roots) ? scope.roots : []
+      const root = roots.find((binding) => binding?.host?.kind === 'local') ?? roots[0]
+      cwd = root?.rootDir ?? scope?.workspaceRoot
     } catch {
       // Fall through to the workspace-unavailable error below.
     }

@@ -1,0 +1,11 @@
+{
+  "name": "dsh-local-suite-prompt-rewriter",
+  "version": "1.14.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Upstream dsh-prompt-rewriter 1.14.0 host bundle, kept unmodified after the merge.",
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "^3.18.1"
+  }
+}

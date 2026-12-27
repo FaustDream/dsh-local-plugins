@@ -22,7 +22,7 @@ import { randomBytes } from 'node:crypto'
 import { isAbsolute, dirname, basename, join } from 'node:path'
 import { homedir } from 'node:os'
 import { cp, lstat, mkdir, rename, rm } from 'node:fs/promises'
-import { json, httpError, readJsonObject as readBody } from './host-common.js'
+import { json, httpError, readJsonObject as readBody, workspaceMainDirectory } from './host-common.js'
 
 export const name = 'dsh-local-suite-skill-manager'
 export const inject = ['connection', 'fs', 'skills', 'tools', 'workspaceRegistry', 'workingDirectory', 'agents']
@@ -436,7 +436,7 @@ function workspaceCwds(ctx) {
   try { add(ctx.workingDirectory?.defaultDirectory) } catch {}
   try {
     for (const workspace of ctx.workspaceRegistry?.list?.() ?? []) {
-      add(workspace.path ?? workspace.cwd)
+      add(workspaceMainDirectory(ctx.workspaceRegistry, workspace) || workspace.path || workspace.cwd)
     }
   } catch {}
   if (rows.length === 0) add(process.cwd())
