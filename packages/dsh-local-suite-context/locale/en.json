@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Local Tools · Context Compaction",
+    "description": "Percentage-based billion-context compaction policy, threshold presets, conflict checks and compaction ledger.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -2,7 +2,7 @@
   "name": "dsh-local-suite",
   "version": "1.24.1",
   "type": "module",
-  "description": "One DSH bundle grouped by domain: visibility & sidebar, conversation tabs, more-menu tidy, folder & file preview/edit, session workspace move, rainbow composer border, skill management/market, Codex-style reasoning effort slider (dsh-codex-effort-slider 2.0.6), batch market maintenance with safety net (local link-plugin snapshots and DSH desktop update fallback), Archive Manager 1.12 (archive/restore/favorite/preview/batch cleanup of sessions, batch journal & restore, and four agent archive tools with a live on/off switch), the 会话简报侧栏 (dsh-brief-sidebar 0.9.90), billion-context 0.1.219 (percent-based context compression with 350K@400K threshold, million-context ready, conflict checks and a dedicated 上下文压缩 settings tab), dsh-prompt-rewriter 1.14.0 (in-place prompt enhancement with workbuddy rules), dsh-rewind-plugin 0.29.0 (in-window rewind with workspace file restore), and an 关于和更新 tab that only flags which merged upstream plugins have a newer release. Compatible with DSH 0.4 v3 workspaces; market preview and update panel duplicated by DSH 0.4 built-ins were removed.",
+  "description": "本地工具合集的组件化 bundle：按功能域拆成十四个可独立启停的 Cordis 组件行，包含集成设置中枢、侧边栏与界面、会话跨工作区移动、文件夹与文件编辑、技能管理与技能市场、推理等级滑条、批量更新与 DSH 本体、归档会话管理、会话简报侧栏、上下文压缩、提示词增强、会话回溯、多站点网络收藏与消息提醒；兼容 DSH 0.4 v3 工作区。",
   "license": "MIT",
   "author": "FaustDream",
   "homepage": "https://github.com/FaustDream/dsh-local-plugins/tree/main/packages/dsh-local-suite#readme",
@@ -14,68 +14,32 @@
   "keywords": [
     "dsh",
     "dsh-plugin",
-    "dsh-bundle",
     "deepseek-harness",
-    "sidebar",
-    "file-preview",
-    "skills",
-    "batch-update",
-    "archive-manager",
-    "brief-sidebar",
-    "upstream-monitor",
-    "billion-context",
-    "prompt-rewriter",
-    "rewind"
+    "local-suite",
+    "dsh-bundle"
   ],
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
-    "./skill-catalog.json": "./skill-catalog.json",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
   },
   "files": [
     "AGENTS.md",
     "index.js",
     "client.js",
-    "host-common.js",
-    "host-session-move.js",
-    "host-folder-list.js",
-    "host-folder-ops.js",
-    "host-skill-manager.js",
-    "host-skill-market.js",
-    "host-archived-sessions.js",
-    "host-market-updater.js",
-    "host-market-expand.js",
-    "host-market-expand-updater.mjs",
-    "host-market-expand-progress.ps1",
-    "skill-catalog.json",
-    "host-file-editor.js",
     "cordis.patch.yml",
+    "host-common.js",
+    "host-upstream-monitor.js",
     "locale/*.json",
     "docs",
     "icon.svg",
     "README.md",
     "tests",
-    "archive-manager",
-    "brief-sidebar",
-    "host-archive-manager.js",
-    "host-archive-tools-toggle.js",
-    "host-brief-sidebar.js",
-    "host-upstream-monitor.js",
-    "billion-context",
-    "prompt-rewriter",
-    "rewind",
-    "host-billion-context.js",
-    "host-billion-context-gate.js",
-    "host-prompt-rewriter.js",
-    "host-rewind.js",
-    "suite-config.js"
+    "LICENSE"
   ],
   "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    },
     "client": {
       "platform": "web",
       "inject": [
@@ -89,7 +53,11 @@
         "@deepseek-ai/dsh-client-ui-settings",
         "@deepseek-ai/dsh-client-ui-context-menu",
         "@deepseek-ai/dsh-client-ui-sidebar-right"
-      ]
+      ],
+      "immediately": true
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
     }
   },
   "engines": {
@@ -98,5 +66,20 @@
   },
   "peerDependencies": {
     "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
+  },
+  "dependencies": {
+    "dsh-local-suite-sidebar": "1.24.1",
+    "dsh-local-suite-session-move": "1.24.1",
+    "dsh-local-suite-files": "1.24.1",
+    "dsh-local-suite-skills": "1.24.1",
+    "dsh-local-suite-effort": "1.24.1",
+    "dsh-local-suite-market": "1.24.1",
+    "dsh-local-suite-archive": "1.24.1",
+    "dsh-local-suite-brief": "1.24.1",
+    "dsh-local-suite-context": "1.24.1",
+    "dsh-local-suite-prompt": "1.24.1",
+    "dsh-local-suite-rewind": "1.24.1",
+    "dsh-local-suite-web-crawler": "1.24.1",
+    "dsh-local-suite-notify-me": "1.24.1"
   }
 }

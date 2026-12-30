@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "本地工具 · 上下文压缩",
+    "description": "按原生窗口百分比触发的 billion-context 压缩策略、阈值预设、冲突检查与压缩账本。",
+    "detail": "docs/DETAIL.md"
+  }
+}

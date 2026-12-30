@@ -1,0 +1,62 @@
+{
+  "name": "dsh-local-suite-web-crawler",
+  "version": "1.24.1",
+  "type": "module",
+  "description": "多站点网络收藏组件：人工同步 X（Twitter）书签与喜欢、知乎收藏、小黑盒收藏和 GitHub 点星项目，自动下载原图并导出 Markdown / CSV / JSON；面板在官方右侧栏「收藏」页签，入口开关等设置位于「本地工具设置 → 网络收藏」标签。",
+  "license": "MIT",
+  "author": "FaustDream",
+  "homepage": "https://github.com/FaustDream/dsh-local-plugins/tree/main/packages/dsh-local-suite-web-crawler#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FaustDream/dsh-local-plugins.git",
+    "directory": "packages/dsh-local-suite-web-crawler"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "local-suite-web-crawler"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "host-web-crawler.js",
+    "host-common.js",
+    "lib",
+    "cli.mjs",
+    "scripts",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "dsh-local-suite"
+      ],
+      "immediately": false
+    }
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "dsh": ">=0.2.2-rc.1 <0.5.0-0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
+  },
+  "dependencies": {
+    "dsh-local-suite": "1.24.1"
+  }
+}

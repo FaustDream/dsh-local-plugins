@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "本地工具 · 推理等级滑条",
+    "description": "模型菜单中的连续推理等级滑条与右键手感、功能、外观设置。",
+    "detail": "docs/DETAIL.md"
+  }
+}

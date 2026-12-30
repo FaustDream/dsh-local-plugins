@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'packages/dsh-local-suite/**'
+      - 'packages/dsh-local-suite-*/**'
+      - 'scripts/**'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
 
 permissions:
@@ -44,9 +47,7 @@ jobs:
 
       - name: Run tests
         if: steps.meta.outputs.released == 'false'
-        working-directory: ${{ env.PACKAGE_DIR }}
-        run: |
-          for f in tests/*.mjs; do node "tests/$(basename "$f")"; done
+        run: node scripts/run-all-tests.mjs
 
       - name: Verify manifest
         if: steps.meta.outputs.released == 'false'

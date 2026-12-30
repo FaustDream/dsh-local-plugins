@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Notifications",
+    "description": "Runs as a component of the local tools suite: system notifications, title markers and sounds for \"needs your input\" and \"reply finished\" even when the DSH page is in the background, with quick approval actions, native Windows toasts, per-session mute and external push. Settings live in Local Tools settings → Notifications, with a master switch in General → Feature Overview."
+  }
+}

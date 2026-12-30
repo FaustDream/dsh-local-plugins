@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "本地工具 · 会话跨工作区移动",
+    "description": "左侧会话行拖动手柄直接跨工作区移动会话，提供 session_move 工具与 /session-move 命令。",
+    "detail": "docs/DETAIL.md"
+  }
+}

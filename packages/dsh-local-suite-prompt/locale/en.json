@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Local Tools · Prompt Rewriter",
+    "description": "In-place prompt enhancement with rule sets, custom rules and next-prompt prediction.",
+    "detail": "docs/DETAIL.md"
+  }
+}

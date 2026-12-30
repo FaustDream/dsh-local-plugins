@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Multi-site Bookmarks Panel",
+    "description": "Runs as a component of the local tools suite: shows saved X posts, Zhihu and Heybox collections, and GitHub starred projects with original images in an official rightbar tab opened from the left-sidebar footer button (toggleable in Local Tools settings → Network Bookmarks), without covering the conversation or other features. Includes site tabs, search, one-click sync and persistent sign-in (no AI needed to browse). Exports Markdown with embedded local images, CSV and JSON."
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Local Tools · Session Rewind",
+    "description": "Rewind a session to a message and restore workspace file checkpoints, with snapshot and cleanup settings.",
+    "detail": "docs/DETAIL.md"
+  }
+}

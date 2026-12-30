@@ -69,6 +69,17 @@
 
 - 个性化优化：设置表单通过 `getRewindSettingsScope` 取 `configForms.get('local-suite')`（仅接受 `status==='ready'` 的作用域），用 `makeSettingsCardHook` 适配 DSH 0.3.0-rc.5 的 observable store；设置卡挂到套件「会话回溯」标签（页签注册独立于表单初始化，异常时给只读兜底），同时在插件详情页保留入口；`host-rewind.js` 把 plain 配置转成上游期望的 `.get()` 访问器。
 
+## dsh-notify-me 1.28.19 → 消息提醒
+
+- 原插件：`dsh-notify-me` 1.28.19（npm），仓库 https://github.com/chromoany/dsh-notify-me ，MIT，作者 chromoany
+- 合入位置：`dsh-local-suite-notify-me`（组件行 `local-suite-notify-me`）→ 集成设置「通知提醒」标签 / 「通用 → 小功能一览 → 消息提醒」
+- 原功能提示词（`package.json` 的 description 原文）：
+
+> 离开 DSH 页面也能收到提醒：需要你操作 / 后台回复完成时发系统通知、标题标记与提示音，支持审批快捷裁决与外部推送，Web 版与桌面版均可用。
+
+- 原功能清单：系统通知、标题标记与提示音；审批通知内的同意 / 拒绝快捷裁决（Service Worker 转发）；Windows 原生 Toast 与 macOS 原生通知辅助；点击通知唤起 DSH 窗口；左侧栏「待处理」面板与会话行静音；可选的宿主兜底推送与同源中转（网关凭据独立保存）；通知语言 / 事件 / 音量 / 自动消失 / 闲置判定 / 外部 Webhook 配置。
+- 合入改造：客户端由 `scripts/build-client.mjs` 从上游 `lib/client.js` 生成，模块 id 改为 `dsh-local-suite-notify-me`，Service Worker 自注册同时识别新旧 id，原 `settings.section` 设置页改挂套件「通知提醒」标签，顶层按 `notifyMe` 总开关即时挂载/卸载；宿主 `lib/index.js`、`assets/`、`macos/` 与 `/__dsh-notify-me/*` 路由随包保留。原独立 bundle 停用。
+
 ## 既有合并来源（首次建档前已合入）
 
 | 来源 | 基线 | 合入位置 |
@@ -79,5 +90,6 @@
 | `billion-context` | 0.1.219 | 上下文压缩 → 集成设置「上下文压缩」标签 |
 | `dsh-prompt-rewriter` | 1.14.0 | 提示词增强 → 集成设置「提示词增强」标签 |
 | `dsh-rewind-plugin` | 0.29.0 | 会话回溯 → 集成设置「会话回溯」标签 |
+| `dsh-notify-me` | 1.28.19 | 消息提醒 → `local-suite-notify-me` 组件行 / 集成设置「通知提醒」标签 |
 
 机制参考（未内联上游代码）：`dsh-classic-coding`、`dock-editor`。

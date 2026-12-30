@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Local Tools · Cross-Workspace Session Move",
+    "description": "Drag sessions across workspaces from the sidebar, with the session_move tool and /session-move command.",
+    "detail": "docs/DETAIL.md"
+  }
+}

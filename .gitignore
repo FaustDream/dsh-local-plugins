@@ -2,3 +2,13 @@ node_modules/
 .git/
 .DS_Store
 *.log
+
+# 本地分析与拆分过程产物，不入库
+.tools/
+scripts/client.orig.js
+scripts/orig-assets/
+scripts/orig-suite/
+
+# 网络收藏运行时数据与导出产物
+packages/dsh-local-suite-web-crawler/data/
+packages/dsh-local-suite-web-crawler/output/

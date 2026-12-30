@@ -103,19 +103,30 @@ const sandbox = {
   },
   console,
 }
+function tolerant() {
+  return new Proxy(function () {}, {
+    get(target, prop) {
+      if (prop === 'then' || prop === Symbol.toPrimitive) return undefined
+      return tolerant
+    },
+    apply() { return tolerant() },
+    construct() { return {} },
+  })
+}
+
 vm.createContext(sandbox)
-vm.runInContext(
-  source
-    .replace('\n    const features = []\n', '\n    const features = []; globalThis.__features = features\n')
-    .replace('\n    const suite = {', '\n    const suite = globalThis.__suite = {'),
-  sandbox, { filename: 'client.js' })
-sandbox.loaded.factory(() => React)
-const features = new Map(sandbox.__features)
-const suite = sandbox.__suite
+vm.runInContext(source, sandbox, { filename: 'client.js' })
+
+// 核心 client 直接构造 hub 并经 ctx.plugin 挂载 integrated-settings 子插件，
+// 不再有 features 数组；hub 由 provides 暴露。
+const api = sandbox.loaded.factory(id => (id === 'react' ? React : tolerant()))
+const children = []
+api.apply({ plugin: p => { children.push(p); return { then: resolve => resolve() } } })
+assert.equal(children.length, 1, 'core mounts only the integrated-settings child plugin')
+const suite = sandbox.loaded.provides['dsh-local-suite-hub']().suite
 const tabs = () => new Map(suite.getSettingsTabs().map(t => [t.id, t]))
-const hub = features.get('integrated-settings')(() => React, suite)
 const cleanups = []
-hub.apply({
+children[0].apply({
   effect(fn, label) { const d = fn(); cleanups.push({ label, dispose: d }); return d },
   slots: { inject(name, cb) { cb() }, register() { return () => {} } },
 })

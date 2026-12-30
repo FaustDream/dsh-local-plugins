@@ -1,0 +1,68 @@
+{
+  "name": "dsh-local-suite-rewind",
+  "version": "1.24.1",
+  "type": "module",
+  "description": "按消息回退会话并恢复工作区文件检查点，支持文件快照与自动清理设置。",
+  "license": "MIT",
+  "author": "FaustDream",
+  "homepage": "https://github.com/FaustDream/dsh-local-plugins/tree/main/packages/dsh-local-suite-rewind#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FaustDream/dsh-local-plugins.git",
+    "directory": "packages/dsh-local-suite-rewind"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "local-suite-rewind"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "package.json",
+    "host-common.js",
+    "suite-config.js",
+    "rewind",
+    "host-rewind.js"
+  ],
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "dsh-local-suite"
+      ],
+      "immediately": false
+    }
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "dsh": ">=0.2.2-rc.1 <0.5.0-0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
+  },
+  "dependencies": {
+    "dsh-local-suite": "1.24.1"
+  }
+}

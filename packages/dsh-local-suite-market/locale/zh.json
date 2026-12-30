@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "本地工具 · 批量更新与 DSH 本体",
+    "description": "批量更新 npm/GitHub 插件（红绿灯与自动回退）、本地 link 插件快照升级、DSH 桌面端更新兜底与 dshmarket_update 工具。",
+    "detail": "docs/DETAIL.md"
+  }
+}

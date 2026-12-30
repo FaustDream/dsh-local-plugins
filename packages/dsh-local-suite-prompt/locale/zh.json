@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "本地工具 · 提示词增强",
+    "description": "输入框原地改写草稿、三套规则集、自定义规则与下一条提示词预测。",
+    "detail": "docs/DETAIL.md"
+  }
+}

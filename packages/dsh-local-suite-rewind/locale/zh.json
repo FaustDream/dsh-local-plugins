@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "本地工具 · 会话回溯",
+    "description": "按消息回退会话并恢复工作区文件检查点，支持文件快照与自动清理设置。",
+    "detail": "docs/DETAIL.md"
+  }
+}

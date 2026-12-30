@@ -1,10 +1,35 @@
-# dsh-local-suite — one bundle to manage. It mounts the merged local tools.
+# dsh-local-suite — one bundle to manage, fourteen independently toggleable component rows.
 - insert:
     - id: local-suite
       name: 'dsh-local-suite'
-# billion-context 0.1.219 compaction gate (merged into local-suite).
-# host-billion-context-gate.js provides `biliBasicCompactionPolicy`, so each
-# agent preset waits for the gate before mounting DSH's native compaction rows.
+    - id: local-suite-sidebar
+      name: 'dsh-local-suite-sidebar'
+    - id: local-suite-session-move
+      name: 'dsh-local-suite-session-move'
+    - id: local-suite-files
+      name: 'dsh-local-suite-files'
+    - id: local-suite-skills
+      name: 'dsh-local-suite-skills'
+    - id: local-suite-effort
+      name: 'dsh-local-suite-effort'
+    - id: local-suite-market
+      name: 'dsh-local-suite-market'
+    - id: local-suite-archive
+      name: 'dsh-local-suite-archive'
+    - id: local-suite-brief
+      name: 'dsh-local-suite-brief'
+    - id: local-suite-context
+      name: 'dsh-local-suite-context'
+    - id: local-suite-prompt
+      name: 'dsh-local-suite-prompt'
+    - id: local-suite-rewind
+      name: 'dsh-local-suite-rewind'
+    - id: local-suite-web-crawler
+      name: 'dsh-local-suite-web-crawler'
+    - id: local-suite-notify-me
+      name: 'dsh-local-suite-notify-me'
+# billion-context 0.1.219 compaction gate (merged into local-suite-context).
+# host-billion-context-gate.js provides `biliBasicCompactionPolicy`.
 - id: compaction-basic
   config:
     auto: false

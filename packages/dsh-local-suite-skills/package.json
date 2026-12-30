@@ -1,0 +1,70 @@
+{
+  "name": "dsh-local-suite-skills",
+  "version": "1.24.1",
+  "type": "module",
+  "description": "插件页「技能」标签、会话框「技能与连接」选择器（多选技能、启停、排序与隐藏自定义 MCP、选择 MCP 写入调用要求）、本地技能读写与技能市场一键安装。",
+  "license": "MIT",
+  "author": "FaustDream",
+  "homepage": "https://github.com/FaustDream/dsh-local-plugins/tree/main/packages/dsh-local-suite-skills#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FaustDream/dsh-local-plugins.git",
+    "directory": "packages/dsh-local-suite-skills"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "local-suite-skills"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json",
+    "./skill-catalog.json": "./skill-catalog.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "package.json",
+    "host-common.js",
+    "host-connectors.js",
+    "skill-catalog.json",
+    "host-skill-manager.js",
+    "host-skill-market.js"
+  ],
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "dsh-local-suite"
+      ],
+      "immediately": false
+    }
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "dsh": ">=0.2.2-rc.1 <0.5.0-0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
+  },
+  "dependencies": {
+    "dsh-local-suite": "1.24.1"
+  }
+}

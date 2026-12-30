@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Local Tools · Batch Market Maintenance",
+    "description": "Batch update npm/GitHub plugins with risk grading and rollback, local link plugin snapshots, DSH desktop update fallback and the dshmarket_update tool.",
+    "detail": "docs/DETAIL.md"
+  }
+}
