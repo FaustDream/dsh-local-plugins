@@ -1,6 +1,6 @@
 {
   "name": "dsh-local-suite-sidebar",
-  "version": "1.24.3",
+  "version": "1.24.4",
   "type": "module",
   "description": "侧边栏整理、@ 候选折叠、对话标签页改名排序、更多菜单精简与彩虹输入框边框。",
   "license": "MIT",
@@ -59,6 +59,6 @@
     "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
   },
   "dependencies": {
-    "dsh-local-suite": "1.24.3"
+    "dsh-local-suite": "1.24.4"
   }
 }

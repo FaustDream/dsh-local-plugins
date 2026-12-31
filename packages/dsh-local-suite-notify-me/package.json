@@ -1,6 +1,6 @@
 {
   "name": "dsh-local-suite-notify-me",
-  "version": "1.24.3",
+  "version": "1.24.4",
   "type": "module",
   "description": "消息提醒组件：离开 DSH 页面也能收到「需要你操作」与「后台回复完成」的系统通知、标题标记与提示音，支持审批快捷裁决、Windows 原生弹窗、各会话静音与外部推送；设置并入「本地工具设置 → 消息提醒」。",
   "license": "MIT",
@@ -61,6 +61,6 @@
     "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
   },
   "dependencies": {
-    "dsh-local-suite": "1.24.3"
+    "dsh-local-suite": "1.24.4"
   }
 }

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Local Tools · Skill Manager & Market",
-    "description": "Skills tab in Plugins, merged composer skills & connections picker (multi-select skills, switch, reorder and hide custom MCP servers, and select MCPs to add call requests), local skill management and one-click skill market install.",
+    "description": "Skills tab in Plugins with expert mode (similar skills grouped into single experts; singletons stay ordinary skills), merged composer skills & experts & connections picker (multi-select skills, load one expert's skills at a time, switch, reorder and hide custom MCP servers, and select MCPs to add call requests), local skill management and one-click skill market install.",
     "detail": "docs/DETAIL.md"
   }
 }

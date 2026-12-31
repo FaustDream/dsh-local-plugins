@@ -4,6 +4,257 @@ window.__ModuleLoader__.load({
   factory(require) {
     const { suite, suiteReact, SuiteSwitch, GroupedSettings, SettingsTabBoundary, SettingsTabBody, getSuiteSwitches, getSuiteSwitch, setSuiteSwitch, subscribeSuiteSwitches, getDragSettings, setDragSettings, subscribeDragSettings, getReferenceCollapse, setReferenceCollapse, subscribeReferenceCollapse } = require('dsh-local-suite-hub')
 
+    // ---- 专家分组引擎：按相似性把技能归成单一专家 ------------------------
+    // 每个专家是一个独立、单一的领域角色，不组合多个专家；一个技能只归属一个专家。
+    // 规则：先按专家画像与技能文本的余弦相似度 + 身份锚点命中打分，
+    // 未达到阈值的技能再按两两文本相似度聚成「其他专家」，新装技能也能自动归组。
+    const EXPERT_DEFINITIONS = Object.freeze([
+      {
+        id: 'cloudpivot',
+        name: '云枢开发专家',
+        description: '云枢需求确认、ztdh 在线开发规则、业务规则与数据中台取数落库。',
+        anchors: ['cloudpivot', 'ztdh', 'yunshu'],
+        terms: ['cloudpivot', '云枢', 'ztdh', 'yunshu', 'java handler', '业务规则', '业务集成 sql', 'check_code', 'dataplatformjobcalllog', '取数', '表单', '视图', '表间关系'],
+      },
+      {
+        id: 'h3yun',
+        name: '氚云开发专家',
+        description: '氚云后端 C# 与自定义接口、自我进化规则、真机使用测试与中台接收端。',
+        anchors: ['h3yun', '氚云'],
+        terms: ['h3yun', '氚云', 'h3.smartform', 'bulkcommit', 'c#', '星链', '自定义接口', '真机', '使用测试', '跨表回写', '审批', '踩坑经验'],
+      },
+      {
+        id: 'dsh-plugin',
+        name: 'DSH 插件与维护专家',
+        description: 'DSH 插件开发、发版与升级兼容、技能体检、沙箱诊断与自我提效。',
+        anchors: ['dsh-', 'deepseek harness', '插件', 'diagnose-windows-sandbox-acl', 'upskill', 'skill-audit-cleanup'],
+        terms: ['dsh', 'deepseek harness', '插件', 'plugin', 'cordis', '发版', '上架', '版本兼容', '升级', 'profile', 'sandbox', '沙箱', '技能体检', '减负', '归档', 'upskill', '钩子', 'hooks', '会话'],
+      },
+      {
+        id: 'frontend-design',
+        name: '前端设计与视觉专家',
+        description: '页面设计方向、UI 诊断、设计系统、配色排版与组件库落地。',
+        anchors: ['design-taste-frontend', 'refactoring-ui', 'ui-ux-pro-max', 'ui-craft-recipes', 'extract-design-system', 'shadcn-ui'],
+        terms: ['ui', 'ux', '前端', '设计系统', 'design system', '配色', '排版', '间距', '圆角', '微交互', '无障碍', '响应式', 'shadcn', 'token', 'figma', '落地页', '样式'],
+      },
+      {
+        id: 'ui-prototype',
+        name: '界面原型与状态验证专家',
+        description: '一次性原型、组件变体、状态枚举与压力测试。',
+        anchors: ['prototype', 'variant', 'state-machine', 'break'],
+        terms: ['prototype', '原型', 'variant', '变体', 'state-machine', '状态', '切换器', 'break', '压力测试', '组件渲染', '模拟数据', '迭代'],
+      },
+      {
+        id: 'brand-visual',
+        name: '品牌视觉与素材专家',
+        description: 'Logo、图标库与功能插图等确定性视觉资产设计。',
+        anchors: ['logo-design', 'iconpark', 'spotkit'],
+        terms: ['logo', '品牌', '标识', 'wordmark', 'monogram', 'iconpark', '图标', 'svg', 'spotkit', '插图', '插画', 'empty-state'],
+      },
+      {
+        id: 'web-repro',
+        name: '网页解析与复刻专家',
+        description: '线上页面实现原理讲解与本地代码复刻还原。',
+        anchors: ['explain-interface', 'clone-website'],
+        terms: ['explain-interface', '讲解', 'clone-website', '复刻', '克隆', '还原', '逆向还原', '网站重建', 'framer', '响应式布局'],
+      },
+      {
+        id: 'product-method',
+        name: '需求与产品方法专家',
+        description: '需求打磨、项目规范、成功指标、实证研究与决策原则。',
+        anchors: ['agent-engineering-rules', 'grill-with-docs', 'project-goals', 'empirical-research', 'design-principles'],
+        terms: ['agent-engineering-rules', 'agents.md', 'reframe', 'sharpen', '验收', '铁律', 'grill-with-docs', 'adr', '术语表', 'project-goals', '指标', '基线', '护栏', 'empirical-research', '实证', '可证伪', 'design-principles', 'principles.md', '决策规则', '方案取舍', '需求'],
+      },
+      {
+        id: 'browser-automation',
+        name: '浏览器与桌面自动化专家',
+        description: '真实浏览器与桌面 GUI 的观察、点击、输入和验证。',
+        anchors: ['bcdp-browser', 'computer-use', 'cua'],
+        terms: ['bcdp', 'browser', '浏览器', 'computer-use', '桌面', 'cua', 'accessibility', '无障碍树', '截图', '点击', '输入'],
+      },
+      {
+        id: 'office-docs',
+        name: '办公文档专家',
+        description: 'Word、PowerPoint、Excel 文档创建、读取、编辑、渲染与转换。',
+        anchors: ['office'],
+        terms: ['office', 'word', 'powerpoint', 'excel', 'docx', 'pptx', 'xlsx', 'pdf', '文档渲染', '重算'],
+      },
+      {
+        id: 'architecture-viz',
+        name: '架构可视化专家',
+        description: '架构图、工作流、时序图、数据流与 ERD 等图表可视化。',
+        anchors: ['archify'],
+        terms: ['archify', '架构图', '工作流图', '时序图', '数据流图', '实体关系图', 'mermaid', '类图', '状态图', '可视化', '画布'],
+      },
+      {
+        id: 'resource-index',
+        name: '资源检索专家',
+        description: '从 X 收藏资源中按场景检索前端库、动效、配色与提示词手册。',
+        anchors: ['x-resource-index'],
+        terms: ['x-resource-index', 'x 收藏', '收藏', '场景路由', '提示词速查', '第三方插件风险', '动效引擎'],
+      },
+    ])
+
+    function expertFeatures(text, weight) {
+      const features = new Map()
+      const add = (token, value) => { features.set(token, (features.get(token) || 0) + value) }
+      const normalized = String(text || '').toLowerCase()
+      for (const word of normalized.match(/[a-z0-9]+/g) || []) {
+        if (word.length >= 2) add(word, weight * (word.length >= 4 ? 1.5 : 1))
+      }
+      for (const run of normalized.match(/[\u3400-\u9fff]+/g) || []) {
+        if (run.length === 1) add(run, weight * 0.5)
+        for (let index = 0; index + 1 < run.length; index += 1) add(run.slice(index, index + 2), weight)
+      }
+      return features
+    }
+    function mergeFeatures(target, source, factor = 1) {
+      for (const [token, value] of source) target.set(token, (target.get(token) || 0) + value * factor)
+      return target
+    }
+    function skillFeatures(skill, withMeta = false) {
+      const vector = expertFeatures(skill.name, 4)
+      mergeFeatures(vector, expertFeatures(skill.description, 1), 1)
+      mergeFeatures(vector, expertFeatures(skill.whenToUse, 0.8), 1)
+      if (withMeta) {
+        mergeFeatures(vector, expertFeatures(Array.isArray(skill.tags) ? skill.tags.join(' ') : '', 1.5), 1)
+        mergeFeatures(vector, expertFeatures(skill.note, 1.5), 1)
+      }
+      return vector
+    }
+    function expertFeaturesOf(definition) {
+      const vector = expertFeatures(definition.name, 3)
+      mergeFeatures(vector, expertFeatures(definition.description, 1.2), 1)
+      mergeFeatures(vector, expertFeatures(definition.terms.join(' '), 1.4), 1)
+      return vector
+    }
+    function cosineSimilarity(left, right) {
+      let dot = 0
+      let normLeft = 0
+      let normRight = 0
+      for (const [token, value] of left) normLeft += value * value
+      for (const [token, value] of right) normRight += value * value
+      if (normLeft === 0 || normRight === 0) return 0
+      for (const [token, value] of left) {
+        const other = right.get(token)
+        if (other) dot += value * other
+      }
+      return dot / Math.sqrt(normLeft * normRight)
+    }
+    function anchorHit(skill, definition) {
+      const name = String(skill.name || '').toLowerCase()
+      const description = String(skill.description || '').toLowerCase()
+      for (const anchor of definition.anchors) {
+        if (name.includes(anchor)) return 1
+        if (description.includes(anchor)) return 0.4
+      }
+      return 0
+    }
+    function expertScore(skill, definition, definitionVector) {
+      return cosineSimilarity(skillFeatures(skill, true), definitionVector) + 0.35 * anchorHit(skill, definition)
+    }
+
+    // 兜底：把没有命中任何预设专家的技能按文本相似度聚成单一专家。
+    function clusterRemaining(skills, withMeta, minMembers) {
+      const vectors = new Map(skills.map(skill => [skill.name, skillFeatures(skill, withMeta)]))
+      const clusters = []
+      for (const skill of skills) {
+        let best = null
+        let bestScore = 0.16
+        for (const cluster of clusters) {
+          const similarity = Math.max(...cluster.map(member => cosineSimilarity(vectors.get(skill.name), vectors.get(member.name))))
+          if (similarity > bestScore) { bestScore = similarity; best = cluster }
+        }
+        if (best) best.push(skill)
+        else clusters.push([skill])
+      }
+      return clusters
+        .filter(members => members.length >= minMembers)
+        .map((members, index) => {
+          const words = new Map()
+          for (const skill of members) {
+            for (const [token, value] of vectors.get(skill.name)) {
+              if (token.length >= 3 || /[\u3400-\u9fff]/.test(token)) words.set(token, (words.get(token) || 0) + value)
+            }
+          }
+          const top = [...words.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([token]) => token)
+          return {
+            id: `expert-other-${index + 1}`,
+            name: `其他专家 ${index + 1}`,
+            description: `由 ${members.length} 项相似技能自动归组：${top.join('、') || '未分类'}。`,
+            auto: true,
+            skills: members,
+          }
+      })
+    }
+
+    function groupSkillsIntoExperts(skills, options = {}) {
+      const definitions = Array.isArray(options.definitions) ? options.definitions : EXPERT_DEFINITIONS
+      const overrideMap = options.overrides !== null && typeof options.overrides === 'object' ? options.overrides : {}
+      const withMeta = options.withMeta !== false
+      const rawMin = Number(options.minMembers)
+      const minMembers = Number.isFinite(rawMin) ? Math.max(1, Math.round(rawMin)) : 2
+      const vectors = new Map(definitions.map(definition => [definition.id, expertFeaturesOf(definition)]))
+      const buckets = new Map(definitions.map(definition => [definition.id, []]))
+      const remaining = []
+      const assignments = new Map()
+      for (const skill of Array.isArray(skills) ? skills : []) {
+        if (!skill || typeof skill.name !== 'string' || skill.name === '') continue
+        const forced = typeof overrideMap[skill.name] === 'string' ? overrideMap[skill.name] : ''
+        if (forced !== '') {
+          if (buckets.has(forced)) {
+            buckets.get(forced).push(skill)
+            continue
+          }
+        }
+        let best = null
+        let bestScore = 0
+        let secondScore = 0
+        for (const definition of definitions) {
+          const score = expertScore(skill, definition, vectors.get(definition.id))
+          if (score > bestScore) {
+            secondScore = bestScore
+            bestScore = score
+            best = definition
+          } else if (score > secondScore) {
+            secondScore = score
+          }
+        }
+        // 短描述技能的余弦值整体偏低，用较低阈值 + 相对优势判定，
+        // 既容纳简短技能，也不把无关技能硬塞进某个预设专家。
+        if (best && bestScore >= 0.08 && (bestScore - secondScore >= 0.02 || bestScore >= secondScore * 1.5)) {
+          buckets.get(best.id).push(skill)
+        } else {
+          remaining.push(skill)
+        }
+      }
+      const experts = definitions
+        .filter(definition => buckets.get(definition.id).length >= minMembers)
+        .map(definition => ({
+          id: definition.id,
+          name: definition.name,
+          description: definition.description,
+          auto: false,
+          skills: buckets.get(definition.id).sort((a, b) => a.name.localeCompare(b.name)),
+        }))
+      for (const cluster of clusterRemaining(remaining, withMeta, minMembers)) {
+        experts.push(cluster)
+      }
+      for (const expert of experts) {
+        for (const skill of expert.skills) assignments.set(skill.name, expert.id)
+      }
+      return { experts, assignments }
+    }
+
+    const EXPERT_GROUPS_API = Object.freeze({
+      definitions: EXPERT_DEFINITIONS,
+      groupSkillsIntoExperts,
+      expertScore,
+      skillFeatures,
+      expertFeaturesOf,
+    })
+    if (suite && typeof suite === 'object') suite.expertGroups = EXPERT_GROUPS_API
+
     // ---- feature: skills-manager ----
     function make_skills(require, suite) {
 
@@ -17,6 +268,7 @@ window.__ModuleLoader__.load({
     const SKILL_DEFAULTS = Object.freeze({
       tabEnabled: true,
       composerEnabled: true,
+      expertMode: true,
       pageSize: 50,
       defaultFilter: 'all',
       defaultScope: 'all',
@@ -170,6 +422,19 @@ window.__ModuleLoader__.load({
         settingsDesc: '这里设置的是「技能管理标签」本身的行为，不是管理某个技能。',
         tabEnabled: '显示插件页「技能」标签',
         tabEnabledHint: '关闭后插件页不再显示该标签，设置仍保留。',
+        expertMode: '启用专家模式',
+        expertModeHint: '按技能相似性组成单一专家：每个专家是独立的领域角色，一次载入组内技能；不足 2 项相似技能的保持普通技能。',
+        expertsTitle: '专家分组',
+        expertsDesc: '按相似性组成的单一专家，点击技能标签可查看正文；单技能不建专家。',
+        expertTab: '专家分组',
+        skillListTab: '技能列表',
+        expertSearch: '搜索专家名称、说明或成员技能',
+        expertSkillCount: '{count} 项技能',
+        expertUngrouped: '其余 {count} 项技能没有相似同伴，保持普通技能。',
+        pickerTabExperts: '专家',
+        expertHint: '单选一个专家，自动写入组内全部 /技能名；再点一次取消。',
+        expertSelected: '已载入专家「{name}」',
+        expertCleared: '已移除专家技能',
         pageSize: '每页显示条数',
         defaultFilter: '默认状态筛选',
         defaultScope: '默认范围筛选',
@@ -370,6 +635,19 @@ window.__ModuleLoader__.load({
         settingsDesc: 'These options configure the Skills management tab itself, not an individual skill.',
         tabEnabled: 'Show the Skills tab in Plugins',
         tabEnabledHint: 'Turn off to hide the tab; settings are kept.',
+        expertMode: 'Enable expert mode',
+        expertModeHint: 'Group similar skills into single experts. Each expert is one domain role and loads its skills together; skills without a similar peer stay independent.',
+        expertsTitle: 'Expert groups',
+        expertsDesc: 'Single experts formed by skill similarity. Click a skill tag to read its body; single-skill experts are omitted.',
+        expertTab: 'Expert groups',
+        skillListTab: 'Skill list',
+        expertSearch: 'Search expert name, description or member skills',
+        expertSkillCount: '{count} skills',
+        expertUngrouped: '{count} other skills have no similar peer and remain standalone.',
+        pickerTabExperts: 'Experts',
+        expertHint: 'Pick one expert to insert all its /name tokens; click again to clear.',
+        expertSelected: 'Loaded expert "{name}"',
+        expertCleared: 'Expert skills removed',
         pageSize: 'Rows per page',
         defaultFilter: 'Default state filter',
         defaultScope: 'Default scope filter',
@@ -445,6 +723,7 @@ window.__ModuleLoader__.load({
       return {
         tabEnabled: value.tabEnabled !== false,
         composerEnabled: value.composerEnabled !== false,
+        expertMode: value.expertMode !== false,
         pageSize: Number.isFinite(pageSize) ? Math.max(10, Math.min(200, Math.round(pageSize))) : SKILL_DEFAULTS.pageSize,
         defaultFilter: filters.includes(value.defaultFilter) ? value.defaultFilter : SKILL_DEFAULTS.defaultFilter,
         defaultScope: scopes.includes(value.defaultScope) ? value.defaultScope : SKILL_DEFAULTS.defaultScope,
@@ -863,6 +1142,36 @@ window.__ModuleLoader__.load({
 }
 [data-local-suite-skills-tab] .lsk-preset:disabled { opacity: .55; cursor: default; }
 [data-local-suite-skills-tab] .lsk-preset-meta { color: var(--dsw-alias-label-secondary); }
+[data-local-suite-skills-tab] .lsk-mode-switch {
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px;
+  background: var(--dsw-alias-bg-layer-1);
+}
+[data-local-suite-skills-tab] .lsk-mode-btn {
+  height: 24px; padding: 0 12px; box-sizing: border-box;
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; cursor: pointer;
+}
+[data-local-suite-skills-tab] .lsk-mode-btn:hover { color: var(--dsw-alias-label-primary); }
+[data-local-suite-skills-tab] .lsk-mode-btn[aria-pressed="true"] {
+  background: var(--dsw-alias-interactive-bg-hover-solid);
+  color: var(--dsw-alias-label-primary); font-weight: 600;
+}
+[data-local-suite-skills-tab] .lsk-expert-card {
+  display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-1); box-sizing: border-box;
+}
+[data-local-suite-skills-tab] .lsk-expert-skills { display: flex; flex-wrap: wrap; gap: 4px; }
+[data-local-suite-skills-tab] .lsk-expert-skill {
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px;
+  background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-secondary);
+  padding: 2px 8px; font: inherit; font-size: 10px; line-height: 16px;
+  font-family: var(--dsw-font-family-monospace, monospace); cursor: pointer;
+}
+[data-local-suite-skills-tab] .lsk-expert-skill:hover {
+  background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary);
+}
 
 /* Composer skill picker (conversation.input.right) */
 .lsk-pick-host { display: inline-flex; align-items: center; }
@@ -1021,6 +1330,20 @@ window.__ModuleLoader__.load({
 }
 .lsk-pick-section:not(:first-child) {
   margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--dsw-alias-border-l1);
+}
+.lsk-pick-expert.is-active {
+  border-color: var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-interactive-bg-hover-solid);
+}
+.lsk-pick-expert-name { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.lsk-pick-expert-desc {
+  font-size: 11px; color: var(--dsw-alias-label-secondary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px;
+}
+.lsk-pick-expert-skills {
+  font-size: 10px; line-height: 1.5; color: var(--dsw-alias-label-tertiary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px;
 }
 .lsk-pick-conn { position: relative; display: flex; flex-direction: column; }
 .lsk-pick-conn.is-dragging { opacity: .45; }
@@ -1341,10 +1664,13 @@ window.__ModuleLoader__.load({
       const [githubToken, setGithubToken] = useState('')
       const [marketPreview, setMarketPreview] = useState(null)
       const [installTarget, setInstallTarget] = useState(null)
+      const [tabMode, setTabMode] = useState('skills')
+      const [expertQuery, setExpertQuery] = useState('')
       // A ref guards against same-frame double clicks: state updates are async.
       const busyRef = useRef(false)
       const detailRequestRef = useRef(0)
 
+      useEffect(() => { if (!settings.expertMode) setTabMode('skills') }, [settings.expertMode])
       useEffect(() => { setFilter(settings.defaultFilter) }, [settings.defaultFilter])
       useEffect(() => { setScopeFilter(settings.defaultScope) }, [settings.defaultScope])
       useEffect(() => {
@@ -1630,6 +1956,25 @@ window.__ModuleLoader__.load({
         for (const skill of skills) counts.set(skill.name, (counts.get(skill.name) ?? 0) + 1)
         return new Set([...counts.entries()].filter(([, count]) => count > 1).map(([name]) => name))
       }, [skills])
+      const expertGroups = useMemo(() => {
+        if (!settings.expertMode) return []
+        const withMeta = baseSkills.map((skill) => {
+          const meta = skillMeta(settings, skill)
+          return { ...skill, tags: meta.tags, note: meta.note }
+        })
+        return groupSkillsIntoExperts(withMeta, { withMeta: true }).experts
+      }, [baseSkills, settings])
+      const ungroupedSkillCount = useMemo(() => {
+        const grouped = new Set(expertGroups.flatMap(expert => expert.skills.map(skillMetaKey)))
+        return baseSkills.filter(skill => !grouped.has(skillMetaKey(skill))).length
+      }, [baseSkills, expertGroups])
+      const visibleExpertGroups = useMemo(() => {
+        const needle = expertQuery.trim().toLowerCase()
+        return expertGroups.filter(expert => needle === '' || [
+          expert.name, expert.description,
+          ...expert.skills.flatMap(skill => [skill.name, skill.description]),
+        ].filter(Boolean).join(' ').toLowerCase().includes(needle))
+      }, [expertGroups, expertQuery])
 
       async function openDetail(skill) {
         if (!skill.path) { setNotice(t('noFile')); return }
@@ -2003,15 +2348,76 @@ window.__ModuleLoader__.load({
         view === 'installed' ? h('div', { style: { display: 'contents' } }, [
         h('div', { key: 'subnav', className: 'lsk-subnav' }, [
           h('div', { key: 'tabs', className: 'lsk-subnav-tabs', role: 'tablist', 'aria-label': t('stateFilter') },
-            filterTabs.map(([value, label]) => h('button', {
-              key: value, type: 'button', role: 'tab', className: 'lsk-tab',
-              'aria-selected': filter === value,
-              onClick: () => { setFilter(value); setPage(1) },
-            }, `${label} (${filterCounts[value]})`))),
-          lastRefresh
-            ? h('span', { key: 'last-refresh', className: 'lsk-subtle' }, t('lastRefresh', { time: lastRefresh }))
-            : null,
+            tabMode === 'skills'
+              ? filterTabs.map(([value, label]) => h('button', {
+                key: value, type: 'button', role: 'tab', className: 'lsk-tab',
+                'aria-selected': filter === value,
+                onClick: () => { setFilter(value); setPage(1) },
+              }, `${label} (${filterCounts[value]})`))
+              : [h('h3', { key: 'experts-title', className: 'lsk-title' }, t('expertsTitle')),
+                h('span', { key: 'experts-desc', className: 'lsk-desc' }, t('expertsDesc'))]),
+          h('div', { key: 'sub-right', style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }, [
+            settings.expertMode
+              ? h('div', { key: 'mode', className: 'lsk-mode-switch', role: 'group', 'aria-label': t('expertMode') }, [
+                h('button', {
+                  type: 'button', className: 'lsk-mode-btn',
+                  'aria-pressed': tabMode === 'skills' ? 'true' : 'false',
+                  onClick: () => setTabMode('skills'),
+                }, t('skillListTab')),
+                h('button', {
+                  type: 'button', className: 'lsk-mode-btn',
+                  'aria-pressed': tabMode === 'experts' ? 'true' : 'false',
+                  onClick: () => setTabMode('experts'),
+                }, t('expertTab')),
+              ]) : null,
+            lastRefresh
+              ? h('span', { key: 'last-refresh', className: 'lsk-subtle' }, t('lastRefresh', { time: lastRefresh }))
+              : null,
+          ]),
         ]),
+        tabMode === 'experts'
+          ? h('div', { style: { display: 'contents' }, 'data-local-suite-experts': '' }, [
+            h('div', { key: 'search-row', className: 'lsk-search-row' }, [
+              h('div', { key: 'search', className: 'lsk-search' }, [
+                SearchIcon(),
+                h('input', {
+                  type: 'search', value: expertQuery, placeholder: t('expertSearch'), 'aria-label': t('expertSearch'),
+                  onChange: (event) => setExpertQuery(event.target.value),
+                }),
+              ]),
+            ]),
+            loading ? h('div', { key: 'loading', className: 'lsk-empty', role: 'status' }, t('loading')) : null,
+            error ? h('div', { key: 'error', role: 'alert', className: 'lsk-empty',
+              style: { color: 'var(--dsw-alias-state-error-primary)' },
+            }, error) : null,
+            !loading && visibleExpertGroups.length === 0
+              ? h('div', { key: 'empty', className: 'lsk-empty' }, t('empty')) : null,
+            h('div', { key: 'grid', className: 'lsk-grid' }, visibleExpertGroups.map((expert) =>
+              h('article', {
+                key: expert.id, className: 'lsk-expert-card', 'data-expert-id': expert.id,
+              }, [
+                h('div', { key: 'head', className: 'lsk-card-head' }, [
+                  h('div', { key: 'avatar', className: 'lsk-avatar', 'aria-hidden': 'true' }, expert.name.slice(0, 1)),
+                  h('div', { key: 'title-wrap', className: 'lsk-card-title-wrap' }, [
+                    h('div', { key: 'title', className: 'lsk-card-title' }, h('strong', null, expert.name)),
+                    h('div', { key: 'sub', className: 'lsk-card-sub' }, t('expertSkillCount', { count: expert.skills.length })),
+                  ]),
+                ]),
+                h('p', { key: 'desc', className: 'lsk-card-desc', title: expert.description }, expert.description),
+                h('div', { key: 'skills', className: 'lsk-expert-skills' }, expert.skills.map((skill) =>
+                  h('button', {
+                    key: skillMetaKey(skill), type: 'button', className: 'lsk-expert-skill',
+                    'data-skill-name': skill.name,
+                    onClick: () => openDetail(skill),
+                  }, skill.name),
+                )),
+              ]),
+            )),
+            ungroupedSkillCount > 0
+              ? h('div', { key: 'ungrouped', className: 'lsk-subtle' }, t('expertUngrouped', { count: ungroupedSkillCount }))
+              : null,
+          ])
+          : h('div', { style: { display: 'contents' } }, [
         h('div', { key: 'search-row', className: 'lsk-search-row' }, [
           h('div', { key: 'search', className: 'lsk-search' }, [
             SearchIcon(),
@@ -2186,6 +2592,7 @@ window.__ModuleLoader__.load({
           h('span', null, t('page', { page: currentPage, pages })),
           h('button', { type: 'button', className: 'lsk-btn', disabled: currentPage >= pages, onClick: () => setPage(currentPage + 1) }, t('next')),
         ]) : null,
+        ]),
         ]) : null,
         notice || restore
           ? h('div', {
@@ -2453,6 +2860,11 @@ window.__ModuleLoader__.load({
           checked: settings.composerEnabled,
           onChange: (value) => commitSkillSettings({ composerEnabled: value }),
         }),
+        h(SkillToggle, {
+          setting: 'expertMode', label: t('expertMode'), hint: t('expertModeHint'),
+          checked: settings.expertMode,
+          onChange: (value) => commitSkillSettings({ expertMode: value }),
+        }),
         select('pageSize', t('pageSize'), settings.pageSize,
           [10, 20, 50, 100, 200].map((value) => ({ value, label: String(value) })),
           (value) => commitSkillSettings({ pageSize: Number(value) })),
@@ -2536,6 +2948,27 @@ window.__ModuleLoader__.load({
       const sep = text.length > 0 && !/\s$/.test(text) ? ' ' : ''
       return text + sep + '/' + name + ' '
     }
+    function appendSkillTokensToDraft(draft, names) {
+      let text = String(draft || '')
+      for (const name of names) text = appendSkillTokenToDraft(text, name)
+      return text
+    }
+    function activeExpertIdFromDraft(text, experts) {
+      const tokens = draftSkillTokens(text)
+      if (tokens.size === 0) return ''
+      const owned = new Set()
+      for (const expert of experts) {
+        for (const skill of expert.skills) owned.add(skill.name)
+      }
+      for (const expert of experts) {
+        const members = expert.skills.map(skill => skill.name)
+        if (members.length < 2) continue
+        if (!members.every(name => tokens.has(name))) continue
+        if ([...tokens].some(name => owned.has(name) && !members.includes(name))) continue
+        return expert.id
+      }
+      return ''
+    }
     // Spans below use `detectText` offsets (the coordinate space of native `replaceText`
     // / `captureInsertion`), so they stay exact even when reference chips exist.
     function findSkillTokenSpans(detectText, name) {
@@ -2550,6 +2983,12 @@ window.__ModuleLoader__.load({
         spans.push({ start, end })
       }
       return spans
+    }
+    function removeLastSkillTokenSpan(text, name) {
+      const spans = findSkillTokenSpans(text, name)
+      const last = spans[spans.length - 1]
+      if (!last) return null
+      return { text: text.slice(0, last.start) + text.slice(last.end), span: last }
     }
     function computeSkillInsertion(detectText, span, name) {
       const text = String(detectText || '')
@@ -2714,6 +3153,7 @@ window.__ModuleLoader__.load({
       const [showHidden, setShowHidden] = useState(false)
       const [mcpDragId, setMcpDragId] = useState('')
       const [mcpDrop, setMcpDrop] = useState(null)
+      const [expertQuery, setExpertQuery] = useState('')
       const mcpDragRef = useRef('')
       const pickerLiveTimerRef = useRef(null)
       useEffect(() => () => clearTimeout(pickerLiveTimerRef.current), [])
@@ -2847,6 +3287,29 @@ window.__ModuleLoader__.load({
           return needle === '' || hay.includes(needle)
         })
       }, [skills, query, scope, settings])
+      const experts = useMemo(() => {
+        if (!settings.expertMode) return []
+        const withMeta = skills.map((skill) => {
+          const meta = skillMeta(settings, skill)
+          return { ...skill, tags: meta.tags, note: meta.note }
+        })
+        return groupSkillsIntoExperts(withMeta, { withMeta: true }).experts
+      }, [skills, settings])
+      const expertById = useMemo(() => new Map(experts.map(expert => [expert.id, expert])), [experts])
+      const activeExpertId = useMemo(
+        () => activeExpertIdFromDraft(detectText, experts),
+        [detectText, experts],
+      )
+      const visibleExperts = useMemo(() => {
+        const needle = expertQuery.trim().toLowerCase()
+        return experts.filter(expert => needle === '' || [
+          expert.name, expert.description,
+          ...expert.skills.flatMap(skill => [skill.name, skill.description]),
+        ].filter(Boolean).join(' ').toLowerCase().includes(needle))
+      }, [experts, expertQuery])
+      useEffect(() => {
+        if (!settings.expertMode && tab === 'experts') setTab('skills')
+      }, [settings.expertMode, tab])
 
       const orderedCustomConnectors = useMemo(() => {
         const list = connectors && Array.isArray(connectors.custom) ? connectors.custom : []
@@ -3113,6 +3576,48 @@ window.__ModuleLoader__.load({
           if (okAll) return
         }
         writeDraft(removeSkillTokensFromDraft(draft, selected))
+      }
+
+      // 单一专家：一次只载入一个专家的全部技能，再次点击取消。
+      const applyExpert = (expert) => {
+        const actions = actionsRef.current
+        if (!actions || !expert || !expertById.has(expert.id)) return
+        const deselect = activeExpertId === expert.id
+        const ownedNames = [...new Set(experts.flatMap(item => item.skills.map(skill => skill.name)))]
+        const insertNames = deselect ? [] : expert.skills.map(skill => skill.name)
+        const fallbackNext = appendSkillTokensToDraft(removeSkillTokensFromDraft(draft, ownedNames), insertNames)
+        if (nativeBridgeActive) {
+          let mirror = String(detectText || '')
+          let okAll = true
+          for (const name of ownedNames) {
+            let removed = removeLastSkillTokenSpan(mirror, name)
+            while (removed) {
+              const caret = freshCaretSpan()
+              if (runNativeComposerReplace(
+                rootCtx, sessionId,
+                { start: removed.span.start, end: removed.span.end, draftRev: caret.draftRev }, '',
+              ) !== true) { okAll = false; break }
+              mirror = removed.text
+              removed = removeLastSkillTokenSpan(mirror, name)
+            }
+            if (!okAll) break
+          }
+          if (okAll) {
+            if (insertNames.length === 0) return
+            const prefix = mirror.length > 0 && !/\s$/.test(mirror) ? ' ' : ''
+            const ins = {
+              text: prefix + insertNames.map(name => '/' + name).join(' ') + ' ',
+              span: { start: mirror.length, end: mirror.length },
+            }
+            const caret = freshCaretSpan()
+            const ok = runNativeComposerReplace(
+              rootCtx, sessionId, { ...ins.span, draftRev: caret.draftRev }, ins.text,
+            )
+            if (ok === true) return
+            if (ok !== null) okAll = false
+          }
+        }
+        writeDraft(fallbackNext)
       }
 
       const removeMcpSelection = (name) => {
@@ -3395,6 +3900,12 @@ window.__ModuleLoader__.load({
         return nodes
       }
 
+      const pickerTabs = [
+        ['skills', t('pickerTabSkills'), selected.length],
+        ...(settings.expertMode ? [['experts', t('pickerTabExperts'), activeExpertId ? 1 : 0]] : []),
+        ['connections', t('pickerTabConnectors'), selectedMcpCount],
+      ]
+
       return h('span', { className: 'lsk-pick-host', 'data-local-suite-skill-picker': '' }, [
         h('button', {
           key: 'trigger', ref: triggerRef, type: 'button',
@@ -3432,13 +3943,18 @@ window.__ModuleLoader__.load({
                   key: 'refresh', type: 'button', className: 'lsk-pick-mini',
                   title: t('pickerRefresh'), 'aria-label': t('pickerRefresh'),
                   onClick: () => {
-                    if (tab === 'skills') setReload((value) => value + 1)
+                    if (tab === 'skills' || tab === 'experts') setReload((value) => value + 1)
                     else setConnReload((value) => value + 1)
                   },
                 }, '↻'),
                 tab === 'skills' && selected.length > 0
                   ? h('button', { key: 'clear', type: 'button', className: 'lsk-pick-mini', onClick: clearSelected }, t('pickerClear'))
                   : null,
+                tab === 'experts' && activeExpertId
+                  ? h('button', {
+                    key: 'clear-expert', type: 'button', className: 'lsk-pick-mini',
+                    onClick: () => applyExpert(expertById.get(activeExpertId)),
+                  }, t('pickerClear')) : null,
                 tab === 'connections' && selectedMcpCount > 0
                   ? h('button', { key: 'clear-mcp', type: 'button', className: 'lsk-pick-mini', onClick: clearSelectedMcp }, t('pickerClear'))
                   : null,
@@ -3449,45 +3965,75 @@ window.__ModuleLoader__.load({
               ]),
             ]),
             h('div', { key: 'tabs', className: 'lsk-pick-tabs', role: 'tablist', 'aria-label': t('pickerTitle') }, [
-              h('button', {
-                key: 'skills', type: 'button', role: 'tab',
-                'aria-selected': tab === 'skills' ? 'true' : 'false',
-                className: 'lsk-pick-tab' + (tab === 'skills' ? ' is-active' : ''),
-                'data-picker-tab': 'skills',
-                onClick: () => { setPendingStdio(null); setTab('skills') },
+              ...pickerTabs.map(([value, label, count]) => h('button', {
+                key: value, type: 'button', role: 'tab',
+                'aria-selected': tab === value ? 'true' : 'false',
+                className: 'lsk-pick-tab' + (tab === value ? ' is-active' : ''),
+                'data-picker-tab': value,
+                onClick: () => { setPendingStdio(null); setTab(value) },
               }, [
-                h('span', { key: 'label' }, t('pickerTabSkills')),
-                selected.length > 0
-                  ? h('span', { key: 'count', className: 'lsk-pick-tab-count' }, selected.length)
-                  : null,
-              ]),
-              h('button', {
-                key: 'connections', type: 'button', role: 'tab',
-                'aria-selected': tab === 'connections' ? 'true' : 'false',
-                className: 'lsk-pick-tab' + (tab === 'connections' ? ' is-active' : ''),
-                'data-picker-tab': 'connections',
-                onClick: () => { setPendingStdio(null); setTab('connections') },
-              }, [
-                h('span', { key: 'label' }, t('pickerTabConnectors')),
-                selectedMcpCount > 0
-                  ? h('span', { key: 'count', className: 'lsk-pick-tab-count' }, selectedMcpCount)
-                  : null,
-              ]),
+                h('span', { key: 'label' }, label),
+                count > 0 ? h('span', { key: 'count', className: 'lsk-pick-tab-count' }, count) : null,
+              ])),
             ]),
             h('div', { key: 'search', className: 'lsk-pick-search' }, [
               h(SearchIcon, { key: 'icon' }),
               h('input', {
                 key: 'input', type: 'search',
-                value: tab === 'skills' ? query : connQuery,
-                placeholder: tab === 'skills' ? t('pickerSearch') : t('connectorSearch'),
-                'aria-label': tab === 'skills' ? t('pickerSearch') : t('connectorSearch'),
+                value: tab === 'skills' ? query : tab === 'experts' ? expertQuery : connQuery,
+                placeholder: tab === 'skills' ? t('pickerSearch')
+                  : tab === 'experts' ? t('expertSearch') : t('connectorSearch'),
+                'aria-label': tab === 'skills' ? t('pickerSearch')
+                  : tab === 'experts' ? t('expertSearch') : t('connectorSearch'),
                 onChange: (event) => {
                   if (tab === 'skills') setQuery(event.target.value)
+                  else if (tab === 'experts') setExpertQuery(event.target.value)
                   else setConnQuery(event.target.value)
                 },
               }),
             ]),
-            ...(tab === 'skills'
+            ...(tab === 'experts'
+              ? [
+                h('div', { key: 'experts', className: 'lsk-pick-list', 'data-expert-list': '' },
+                  loading
+                    ? h('div', { key: 'loading', className: 'lsk-pick-state' }, t('pickerLoading'))
+                    : error
+                      ? h('div', { key: 'error', className: 'lsk-pick-state' }, t('pickerError') + ' · ' + error)
+                      : visibleExperts.length === 0
+                        ? h('div', { key: 'empty', className: 'lsk-pick-state' }, t('empty'))
+                        : visibleExperts.map((expert) => {
+                          const active = activeExpertId === expert.id
+                          return h('button', {
+                            key: expert.id, type: 'button', role: 'checkbox',
+                            'aria-checked': active ? 'true' : 'false',
+                            className: 'lsk-pick-row lsk-pick-expert' + (active ? ' is-active' : ''),
+                            'data-expert-id': expert.id,
+                            onClick: () => applyExpert(expert),
+                          }, [
+                            h('span', { key: 'check', className: 'lsk-pick-check', 'aria-hidden': 'true' }, active ? '✓' : ''),
+                            h('span', { key: 'body', className: 'lsk-pick-body' }, [
+                              h('span', { key: 'name', className: 'lsk-pick-expert-name' }, expert.name),
+                              h('span', { key: 'badges', className: 'lsk-pick-badges' }, [
+                                h('span', { key: 'count', className: 'lsk-pick-badge' },
+                                  t('expertSkillCount', { count: expert.skills.length })),
+                              ]),
+                              expert.description
+                                ? h('span', { key: 'desc', className: 'lsk-pick-expert-desc', title: expert.description }, expert.description)
+                                : null,
+                              h('span', { key: 'skills', className: 'lsk-pick-expert-skills' },
+                                expert.skills.map(skill => skill.name).join(' · ')),
+                            ]),
+                          ])
+                        })),
+                h('div', { key: 'foot', className: 'lsk-pick-foot' }, [
+                  h('span', { key: 'hint' }, t('expertHint')),
+                  h('button', {
+                    key: 'done', type: 'button', className: 'lsk-pick-done',
+                    onClick: () => setOpen(false),
+                  }, t('pickerDone')),
+                ]),
+              ]
+              : tab === 'skills'
               ? [
                 h('div', { key: 'scopes', className: 'lsk-pick-chips' },
                   scopeChips.map(([value, label]) => h('button', {
@@ -3658,6 +4204,7 @@ window.__ModuleLoader__.load({
 
     return {
       inject: [],
+      expertGroups: EXPERT_GROUPS_API,
       apply(ctx) {
         const mountGated = (id, make, key) => {
           let fork

@@ -1,6 +1,6 @@
 {
   "name": "dsh-local-suite-archive",
-  "version": "1.24.3",
+  "version": "1.24.4",
   "type": "module",
   "description": "归档/恢复/收藏/预览/批量整理会话，以及可即时开关的四个 Agent 归档工具。",
   "license": "MIT",
@@ -63,6 +63,6 @@
     "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
   },
   "dependencies": {
-    "dsh-local-suite": "1.24.3"
+    "dsh-local-suite": "1.24.4"
   }
 }

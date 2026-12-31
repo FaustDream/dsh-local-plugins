@@ -1,6 +1,6 @@
 {
   "name": "dsh-local-suite-context",
-  "version": "1.24.3",
+  "version": "1.24.4",
   "type": "module",
   "description": "按原生窗口百分比触发的 billion-context 压缩策略、阈值预设、冲突检查与压缩账本。",
   "license": "MIT",
@@ -63,6 +63,6 @@
     "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
   },
   "dependencies": {
-    "dsh-local-suite": "1.24.3"
+    "dsh-local-suite": "1.24.4"
   }
 }

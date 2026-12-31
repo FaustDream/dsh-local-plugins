@@ -49,10 +49,14 @@ const connectorListState = {
 const fetchCalls = []
 const toggledConnectors = []
 let failNextToggle = null
+let skillsPayload = { skills: sampleSkills, complete: true, roots: [], rootInfo: [], projects: [] }
 globalThis.fetch = async (url, options = {}) => {
   const path = String(url)
   const method = String(options.method || 'GET').toUpperCase()
   fetchCalls.push({ path, method, body: options.body })
+  if (path.startsWith('/api/local-suite/skills')) {
+    return { ok: true, status: 200, json: async () => skillsPayload }
+  }
   if (path.startsWith('/api/local-suite/connectors')) {
     return { ok: true, status: 200, json: async () => connectorListState }
   }
@@ -69,7 +73,7 @@ globalThis.fetch = async (url, options = {}) => {
   return {
     ok: true,
     status: 200,
-    json: async () => ({ skills: sampleSkills, complete: true, roots: [], rootInfo: [], projects: [] }),
+    json: async () => skillsPayload,
   }
 }
 
@@ -411,11 +415,13 @@ if (entry) {
     await waitTick()
   }
   const tabs = () => findNodes(mounted.tree, n => n.props && n.props['data-picker-tab'] !== undefined && n.type === 'button')
-  check('picker shows merged skills / connections tabs', tabs().length === 2
-    && tabs()[0].props['data-picker-tab'] === 'skills' && tabs()[1].props['data-picker-tab'] === 'connections')
+  check('picker shows skills / experts / connections tabs', tabs().length === 3
+    && tabs()[0].props['data-picker-tab'] === 'skills'
+    && tabs()[1].props['data-picker-tab'] === 'experts'
+    && tabs()[2].props['data-picker-tab'] === 'connections')
   check('trigger label covers skills and connections', source.includes("pickerTitle: '选择技能与连接'")
     && source.includes("pickerTitle: 'Choose skills & connections'"))
-  tabs()[1].props.onClick()
+  tabs().find(n => n.props['data-picker-tab'] === 'connections').props.onClick()
   await waitTick()
   await waitTick()
   check('connections tab requests the host connector list',
@@ -464,7 +470,7 @@ if (entry) {
     && String(connRow('mcp-gh').props.className).includes('is-selected'),
     JSON.stringify({ nativeDraft, last: bailCalls.at(-1) }))
   check('MCP tab and trigger badges count selected MCPs',
-    JSON.stringify(tabs()[1].props.children).includes('lsk-pick-tab-count')
+    JSON.stringify(tabs().find(n => n.props['data-picker-tab'] === 'connections').props.children).includes('lsk-pick-tab-count')
     && Number(findNodes(mounted.tree, n => n.props && n.props.className === 'lsk-pick-count')[0]?.props.children) === 1)
   connPick('mcp-gh').props.onClick()
   await waitTick()
@@ -603,9 +609,171 @@ if (entry) {
     findNodes(mounted.tree, n => n.props && n.props['data-connector-id'] !== undefined).length === 3)
 
   // Back to the skills tab: the previous skill list still works.
-  tabs()[0].props.onClick()
+  tabs().find(n => n.props['data-picker-tab'] === 'skills').props.onClick()
   await waitTick()
   check('switching back shows skill rows again', rows().length === 2)
+  delete childCtx.get
+}
+
+// ---- 专家 tab：单一专家一次载入组内技能 ----
+if (entry) {
+  skillsPayload = {
+    ...skillsPayload,
+    skills: [
+      ...sampleSkills,
+      { name: 'design-taste-frontend', description: '前端设计与落地页视觉实现', scope: 'global', current: false, userInvocable: true, modelInvocable: true, path: 'C:/skills/design-taste-frontend/SKILL.md' },
+      { name: 'ui-ux-pro-max', description: '前端界面与交互设计规则', scope: 'global', current: false, userInvocable: true, modelInvocable: true, path: 'C:/skills/ui-ux-pro-max/SKILL.md' },
+    ],
+  }
+  draft = ''
+  draftRev += 1
+  let expertNativeDraft = 'see @file '
+  let expertNativeRev = 7
+  const expertBailCalls = []
+  let expertSetDraftCount = 0
+  const expertBlueTokens = new Set()
+  const expertScoped = {
+    bail: (ctxArg, event, payload) => {
+      if (event !== 'slash/input-insert-text') return false
+      const { text, span } = payload
+      if (span.draftRev !== expertNativeRev) return false
+      expertBailCalls.push({ event, text, start: span.start, end: span.end })
+      expertNativeDraft = expertNativeDraft.slice(0, span.start) + text + expertNativeDraft.slice(span.end)
+      expertNativeRev += 1
+      draft = expertNativeDraft
+      draftRev = expertNativeRev
+      expertBlueTokens.clear()
+      for (const m of expertNativeDraft.matchAll(/(^|\s)(\/[a-z0-9-]+)(?=\s|$)/g)) expertBlueTokens.add(m[2].slice(1))
+      mounted?.rerender()
+      return true
+    },
+  }
+  childCtx.get = name => (name === 'sessions' ? { scope: id => (id === 'sess-expert' ? expertScoped : null) } : null)
+  const expertActions = {
+    ...inputActions,
+    captureInsertion: () => ({ start: expertNativeDraft.length, end: expertNativeDraft.length, draftRev: expertNativeRev }),
+    setDraft: (text) => { expertSetDraftCount += 1; draft = text },
+  }
+  draft = expertNativeDraft
+  draftRev = expertNativeRev
+  mounted = mountPicker({ useInput, inputActions })
+  const trigger = () => findNodes(mounted.tree, n => n.props && n.props['data-local-suite-skill-picker-trigger'] !== undefined)[0]
+  trigger().props.onClick({ currentTarget: { getBoundingClientRect: () => ({ right: 700, top: 500 }) } })
+  await waitTick()
+  const tabs = () => findNodes(mounted.tree, n => n.props && n.props['data-picker-tab'] !== undefined && n.type === 'button')
+  tabs().find(n => n.props['data-picker-tab'] === 'experts').props.onClick()
+  await waitTick()
+  const expertRows = () => findNodes(mounted.tree, n => n.props && n.props['data-expert-id'] !== undefined)
+  check('expert tab lists only multi-skill experts', expertRows().length === 1
+    && expertRows()[0].props['data-expert-id'] === 'frontend-design',
+    JSON.stringify(expertRows().map(n => n.props['data-expert-id'])))
+  check('expert row shows Chinese name, count and member skills',
+    JSON.stringify(expertRows()[0].props.children).includes('前端设计与视觉专家')
+    && JSON.stringify(expertRows()[0].props.children).includes('design-taste-frontend')
+    && JSON.stringify(expertRows()[0].props.children).includes('ui-ux-pro-max'))
+  check('expert selection hint is shown', JSON.stringify(mounted.tree).includes('expertHint'))
+
+  // Native bridge path with a reference chip: all member tokens inserted in one shot without touching the chip.
+  draft = expertNativeDraft
+  draftRev = expertNativeRev
+  const chipInput = selector => selector({ draft, draftRev, phase: 'plain', occurrences: [{ occurrenceId: 'chip-1' }] })
+  mounted.setProps({
+    useInput: chipInput,
+    useProjection: selector => selector({ detectText: expertNativeDraft, draft, draftRev, phase: 'plain', occurrences: [{ occurrenceId: 'chip-1' }] }),
+    inputActions: expertActions,
+    sessionId: 'sess-expert',
+  })
+  if (trigger().props['aria-expanded'] !== 'true') {
+    trigger().props.onClick({ currentTarget: { getBoundingClientRect: () => ({ right: 700, top: 500 }) } })
+    await waitTick()
+  }
+  if (expertRows()[0].props['aria-checked'] !== 'false') {
+    tabs().find(n => n.props['data-picker-tab'] === 'experts').props.onClick()
+    await waitTick()
+  }
+  expertRows()[0].props.onClick()
+  check('selecting an expert inserts all member /name tokens while preserving chips',
+    expertNativeDraft === 'see @file /design-taste-frontend /refactoring-ui /ui-ux-pro-max '
+    && expertBlueTokens.has('design-taste-frontend') && expertBlueTokens.has('ui-ux-pro-max') && expertBlueTokens.has('refactoring-ui')
+    && expertSetDraftCount === 0,
+    JSON.stringify({ expertNativeDraft, blueTokens: [...expertBlueTokens], expertSetDraftCount }))
+  check('expert row is checked and tab shows 1 selected expert',
+    expertRows()[0].props['aria-checked'] === 'true'
+    && JSON.stringify(tabs().find(n => n.props['data-picker-tab'] === 'experts').props.children).includes('lsk-pick-tab-count'))
+  expertRows()[0].props.onClick()
+  check('clicking the active expert removes all its tokens',
+    expertNativeDraft === 'see @file ' && expertBlueTokens.size === 0 && expertSetDraftCount === 0,
+    JSON.stringify({ expertNativeDraft, blueTokens: [...expertBlueTokens] }))
+
+  // Switching between two experts keeps only the newly chosen expert.
+  skillsPayload = {
+    ...skillsPayload,
+    skills: [
+      ...skillsPayload.skills,
+      { name: 'dsh-doc', description: 'DSH 插件 API 与开发文档', scope: 'global', current: false, userInvocable: true, modelInvocable: true, path: 'C:/skills/dsh-doc/SKILL.md' },
+      { name: 'dsh-plugin-release', description: 'DSH 插件发布流程', scope: 'global', current: false, userInvocable: true, modelInvocable: true, path: 'C:/skills/dsh-plugin-release/SKILL.md' },
+    ],
+  }
+  const refreshBtn = () => findNodes(mounted.tree, n => n.type === 'button' && n.props['aria-label'] === 'pickerRefresh')[0]
+  refreshBtn().props.onClick()
+  await waitTick()
+  await waitTick()
+  const expertRow = id => expertRows().find(n => n.props['data-expert-id'] === id)
+  expertRow('frontend-design').props.onClick()
+  expertRow('dsh-plugin').props.onClick()
+  check('selecting another expert replaces the previous expert tokens',
+    expertNativeDraft === 'see @file /dsh-doc /dsh-plugin-release '
+    && !expertBlueTokens.has('refactoring-ui') && expertBlueTokens.has('dsh-doc') && expertBlueTokens.has('dsh-plugin-release'),
+    JSON.stringify({ expertNativeDraft, blueTokens: [...expertBlueTokens] }))
+
+  // Expert mode disabled hides the expert tab.
+  localStorageMap.set('dsh-local-suite:skills:v1', JSON.stringify({ expertMode: false }))
+  const noExpertPlugins = []
+  const noExpertLoad = loadFeatureMounted('dsh-local-suite-skills', hub)
+  noExpertLoad.loaded.factory(requireWithReact).apply({
+    plugin(plugin) { noExpertPlugins.push(plugin); return Promise.resolve() },
+    effect: fn => fn(),
+  })
+  const plainFeature = noExpertPlugins.find(featureSignature)
+  const plainSlots = new Map()
+  plainFeature.apply({
+    ...childCtx,
+    slots: {
+      ...childCtx.slots,
+      register: (opts, renderFn) => {
+        if (opts && opts.id) plainSlots.set(opts.id, renderFn)
+        return noop
+      },
+    },
+  })
+  const plainMounted = { slots: [], cleanup: [], props: { useInput, inputActions } }
+  const plainRenderFn = plainSlots.get('local-suite-composer-skills')
+  function plainRenderOnce() {
+    const pending = []
+    hooks = { index: 0, slots: plainMounted.slots, effects: pending, rerender: () => { plainMounted.tree = plainRenderOnce() } }
+    let out
+    try {
+      out = plainRenderFn(plainMounted.props)
+      if (out && typeof out.type === 'function') out = out.type(out.props)
+      plainMounted.tree = flatten(out)
+    } finally { hooks = null }
+    for (const effect of pending) {
+      const dispose = effect.fn()
+      if (typeof dispose === 'function') {
+        const slot = plainMounted.slots[effect.idx]
+        if (slot) slot.cleanup = dispose
+      }
+    }
+    return plainMounted.tree
+  }
+  plainRenderOnce()
+  const plainTrigger = findNodes(plainMounted.tree, n => n.props && n.props['data-local-suite-skill-picker-trigger'] !== undefined)[0]
+  plainTrigger.props.onClick({ currentTarget: { getBoundingClientRect: () => ({ right: 700, top: 500 }) } })
+  await waitTick()
+  const plainTabs = findNodes(plainMounted.tree, n => n.props && n.props['data-picker-tab'] !== undefined && n.type === 'button')
+  check('disabling expert mode hides the expert tab', plainTabs.length === 2
+    && plainTabs.every(n => n.props['data-picker-tab'] !== 'experts'),
+    JSON.stringify(plainTabs.map(n => n.props['data-picker-tab'])))
   delete childCtx.get
 }
 
