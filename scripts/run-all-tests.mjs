@@ -24,13 +24,15 @@ for (const dir of dirs) {
     : []
   for (const name of files) {
     const result = spawnSync(process.execPath, [path.join('tests', name)], { cwd: path.join(packagesRoot, dir), encoding: 'utf8' })
-    const tail = (result.stdout + result.stderr).trim().split('\n').filter(Boolean).pop() || ''
+    const output = (result.stdout + result.stderr).trim().split('\n').filter(Boolean)
+    const tail = output.pop() || ''
     if (result.status === 0) {
       pass++
       console.log(`PASS ${dir}/tests/${name} — ${tail.slice(0, 120)}`)
     } else {
       failures.push(`${dir}/tests/${name} (exit ${result.status ?? 'signal'})`)
       console.log(`FAIL ${dir}/tests/${name} (exit ${result.status ?? 'signal'}) — ${tail.slice(0, 200)}`)
+      for (const line of output.slice(-8)) console.log(`     ${line.slice(0, 240)}`)
     }
   }
 }
