@@ -50,6 +50,10 @@ function samePath(one, two) {
   return normalizePath(one) === normalizePath(two)
 }
 
+function isSkillEntry(filename) {
+  return normalizePath(filename).toLowerCase() === SKILL_ENTRY
+}
+
 function frameBytes(frame) {
   return encoder.encode(`event: change\ndata: ${JSON.stringify(frame)}\n\n`)
 }
@@ -313,7 +317,7 @@ export function createLiveFsHub(ctx = {}, options = {}) {
   }
 
   function onSkillChild(record, eventType, filename) {
-    if (!samePath(filename ?? '', SKILL_ENTRY)) return
+    if (!isSkillEntry(filename ?? '')) return
     notifyOwners(
       (owner) => {
         for (const root of owner.skillRoots) {
