@@ -625,7 +625,6 @@ function openPopover(opts) {
   const durableOpts = {
     session,
     target,
-    anchor,
     t,
     onRewind,
     checkpointingEnabled: opts.checkpointingEnabled !== false,
@@ -1358,6 +1357,13 @@ async function settle(response, route) {
   if (!isResult(result)) throw new Error(`invalid response for ${route}`);
   return result;
 }
+async function discardBody(response) {
+  try {
+    if (response.body) await response.body.cancel();
+    else await response.text();
+  } catch {
+  }
+}
 function failure(result) {
   return { kind: "error", code: result.error.code, message: result.error.message };
 }
@@ -1371,7 +1377,10 @@ async function candidatesOverApi(sessionId) {
       ...init(AbortSignal.timeout(TIMEOUT_MS)),
       body: JSON.stringify({ sessionId })
     });
-    if (!response.ok) return void 0;
+    if (!response.ok) {
+      await discardBody(response);
+      return void 0;
+    }
     const result = await settle(response, "candidates");
     if (!result.ok) {
       rewindLog.warn("preview", "candidates request rejected", result.error);
@@ -1488,7 +1497,7 @@ function writeComposer(text, facade, sessionId) {
 function imageRefsOfWithdraw(attachments) {
   return imageRefsOf(attachments);
 }
-async function runRewindAndFill(session, target, mode, isMainViewSession, setComposerText, restoreImages, failureText) {
+async function runRewindAndFill(session, target, mode, setComposerText, restoreImages, failureText) {
   const textOfFailure = (code) => failureText?.(code) ?? code;
   const preview = await previewOverApi(session.sessionId, target);
   if (preview === null) {
@@ -1516,7 +1525,6 @@ async function runRewindAndFill(session, target, mode, isMainViewSession, setCom
   if (result.value.files?.applied === false) {
     rewindLog.warn("refill", `file effect unavailable for ${target}: ${result.value.files.reason}`);
   }
-  if (!isMainViewSession(session.sessionId)) return;
   const images = imageRefsOfWithdraw(withdraw.attachments);
   if (restoreImages !== void 0 && images.length > 0) {
     try {
@@ -1673,7 +1681,7 @@ function RetractButton({ target, sessionId, deps }) {
       anchor,
       placement: "below",
       t: deps.t,
-      retract: { itemId: target.itemId, text: target.text },
+      retract: true,
       onRetract: () => {
         void retractPending(session, target.itemId, target.text, deps.setComposerText, deps.restoreImages);
       }
@@ -2034,9 +2042,9 @@ function createTakeoverStore(options) {
 }
 
 // src/client/build-info.ts
-var PLUGIN_VERSION = true ? "0.29.0" : "dev";
+var PLUGIN_VERSION = true ? "0.30.2" : "dev";
 var PLUGIN_PACKAGE = "dsh-rewind-plugin";
-var BUILD_HASH = true ? "d2aaba95" : "dev";
+var BUILD_HASH = true ? "2b87c598" : "dev";
 
 // src/client/locales.ts
 var en = {
@@ -2587,7 +2595,7 @@ function SettingsCard(props) {
 
 // src/client/index.ts
 var name = "dsh-rewind";
-var inject = ["slots", "sessions", "locale", "commandUi", "configForms", "remote", "remote.commands"];
+var inject = ["slots", "sessions", "locale", "commandUi", "configForms", "remote", "remote:commands"];
 var NS2 = "dsh-rewind";
 var HEADER_ACTIONS_SLOT = "conversation.session.header.actions";
 var USER_ACTIONS_SLOT = "conversation.chat.user-actions";
@@ -2620,8 +2628,6 @@ function apply(ctx) {
     document.head.appendChild(style);
     installChatViewVisibility(ctx);
     const sessionOf = (sessionId) => ctx.sessions.binding(sessionId)?.session;
-    const isMainViewSession = (sessionId) => (ctx.sessions.list.getSnapshot().byId[sessionId]?.retainedBy.mainView ?? 0) > 0;
-    const isSideSession = (sessionId) => ctx.sessions.list.getSnapshot().byId[sessionId]?.origin === "side";
     const subscribeLocale = (cb) => ctx.locale.subscribe(cb);
     const mobile = (0, import_dsh_client_ui_primitives3.isMobileDevice)();
     const composerFacade = (sessionId) => {
@@ -2730,7 +2736,7 @@ function apply(ctx) {
     const commandUi = ctx.get("commandUi");
     const canRewindIn = (sessionId) => {
       const face = sessionOf(sessionId);
-      return face !== void 0 && !isRewindInertSession(face.getSnapshot()) && !isSideSession(sessionId);
+      return face !== void 0 && !isRewindInertSession(face.getSnapshot());
     };
     const remote = ctx.get("remote");
     const readHostCommands = async (sessionId) => {
@@ -2755,7 +2761,6 @@ function apply(ctx) {
           });
         }
       }
-      return void 0;
     };
     const conflicts = new CommandConflicts(readHostCommands);
     let current;
@@ -2810,7 +2815,7 @@ function apply(ctx) {
           previewCall: previewOverApi,
           focusComposer,
           onRewind: (mode) => {
-            void runRewindAndFill(face, candidate.seq, mode, isMainViewSession, setComposerText, restoreImages, (code) => t(contractErrorKey(code)));
+            void runRewindAndFill(face, candidate.seq, mode, setComposerText, restoreImages, (code) => t(contractErrorKey(code)));
           }
         });
       }
@@ -2849,7 +2854,7 @@ function apply(ctx) {
         previewCall: previewOverApi,
         focusComposer,
         onRewind: (mode) => {
-          void runRewindAndFill(face, target, mode, isMainViewSession, setComposerText, restoreImages, (code) => t(contractErrorKey(code)));
+          void runRewindAndFill(face, target, mode, setComposerText, restoreImages, (code) => t(contractErrorKey(code)));
         }
       });
       return true;

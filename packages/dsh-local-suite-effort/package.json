@@ -1,6 +1,6 @@
 {
   "name": "dsh-local-suite-effort",
-  "version": "1.24.1",
+  "version": "1.24.2",
   "type": "module",
   "description": "模型菜单中的连续推理等级滑条与右键手感、功能、外观设置。",
   "license": "MIT",
@@ -59,6 +59,6 @@
     "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
   },
   "dependencies": {
-    "dsh-local-suite": "1.24.1"
+    "dsh-local-suite": "1.24.2"
   }
 }

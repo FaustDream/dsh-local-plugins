@@ -1366,6 +1366,13 @@ async function settle(response, route) {
   if (!isResult(result)) throw new Error(`invalid response for ${route}`);
   return result;
 }
+async function discardBody(response) {
+  try {
+    if (response.body) await response.body.cancel();
+    else await response.text();
+  } catch {
+  }
+}
 function failure(result) {
   return { kind: "error", code: result.error.code, message: result.error.message };
 }
@@ -1379,7 +1386,10 @@ async function candidatesOverApi(sessionId) {
       ...init(AbortSignal.timeout(TIMEOUT_MS)),
       body: JSON.stringify({ sessionId })
     });
-    if (!response.ok) return void 0;
+    if (!response.ok) {
+      await discardBody(response);
+      return void 0;
+    }
     const result = await settle(response, "candidates");
     if (!result.ok) {
       rewindLog.warn("preview", "candidates request rejected", result.error);

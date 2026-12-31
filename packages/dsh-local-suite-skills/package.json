@@ -1,6 +1,6 @@
 {
   "name": "dsh-local-suite-skills",
-  "version": "1.24.1",
+  "version": "1.24.2",
   "type": "module",
   "description": "插件页「技能」标签、会话框「技能与连接」选择器（多选技能、启停、排序与隐藏自定义 MCP、选择 MCP 写入调用要求）、本地技能读写与技能市场一键安装。",
   "license": "MIT",
@@ -65,6 +65,6 @@
     "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
   },
   "dependencies": {
-    "dsh-local-suite": "1.24.1"
+    "dsh-local-suite": "1.24.2"
   }
 }

@@ -12,7 +12,6 @@ var TEXT = {
   "store-format-unsupported": (warning) => `checkpoint storage for ${warning.subject} discarded: store format ${warning.detail ?? ""} is not supported`,
   "session-format-mismatch": (warning) => `checkpoint storage for ${warning.subject} discarded: session format mismatch (current vs stored: ${warning.detail ?? ""})`,
   "checkpoint-corrupt": (warning) => `corrupt checkpoint ${warning.detail ?? ""} discarded for ${warning.subject}`,
-  "gc-failed": (warning) => `checkpoint GC failed for ${warning.subject}: ${warning.detail ?? ""}`,
   "probe-failed": (warning) => `checkpoint probe failed for ${warning.subject}: ${warning.detail ?? ""}`,
   "no-location-pin": (warning) => `checkpoint skipped ${warning.subject}: no location pin`,
   "copy-failed": (warning) => `checkpoint copy failed for ${warning.subject}: ${warning.detail ?? ""}`,
@@ -216,6 +215,18 @@ var SnapshotStore = class {
     const native = this.native;
     return native === null ? { recorded: false, warnings: [] } : decode(await native.captureFirstTouch(sessionId, path));
   }
+  async stageFirstTouch(sessionId, path) {
+    const native = this.native;
+    return native === null ? { staged: false, token: null, warnings: [] } : decode(await native.stageFirstTouch(sessionId, path));
+  }
+  async commitFirstTouch(sessionId, token) {
+    const native = this.native;
+    return native === null ? { recorded: false, warnings: [] } : decode(await native.commitFirstTouch(sessionId, token));
+  }
+  async discardFirstTouch(sessionId, token) {
+    const native = this.native;
+    if (native !== null) decode(await native.discardFirstTouch(sessionId, token));
+  }
   async abandonCurrent(sessionId) {
     const native = this.native;
     if (native !== null) decode(await native.abandonCurrent(sessionId));
@@ -403,13 +414,10 @@ var RewindEngine = class {
         }
         if (agent.status !== "idle") {
           agent.cancel({ kind: "user" }, { keepInbox: true });
-          const stopped = await waitForAgentIdle(agent, input.signal);
+          const stopped = await waitForAgentIdle(agent, void 0);
           if (!stopped) {
             throw new EngineFailureError("turn-running", "the running turn did not stop in time");
           }
-        }
-        if (input.signal?.aborted === true) {
-          throw new EngineFailureError("turn-running", "the commit was cancelled");
         }
         const events = await readLog(session);
         const plan = planOf(events, session, input.seq);
@@ -437,7 +445,11 @@ var RewindEngine = class {
   }
   /** Resolve one seq to its human user message, or `target-missing`. */
   async targetEventOf(session, seq) {
-    const [event] = await session.readEvents(SessionLogOffset(seq), SessionLogOffset(seq + 1));
+    const index = seq === 0 ? 0 : seq;
+    if (!Number.isSafeInteger(index) || index < 0 || index >= Number.MAX_SAFE_INTEGER) {
+      throw new EngineFailureError("target-missing", `no human user message at seq ${seq}`);
+    }
+    const [event] = await session.readEvents(SessionLogOffset(index), SessionLogOffset(index + 1));
     if (event === void 0 || !isHumanUserMessageEvent(event)) {
       throw new EngineFailureError("target-missing", `no human user message at seq ${seq}`);
     }
@@ -577,7 +589,7 @@ function mutationPathsOf(exec) {
 function isFsAbort(error) {
   return error?.code === "FS_ABORTED";
 }
-async function captureFirstTouch(ctx, fs, workingDirectory, store, exec) {
+async function stageFirstTouch(ctx, fs, workingDirectory, store, exec, active) {
   if (!TRACKED_TOOLS.has(exec.name)) return;
   const agent = exec.agent;
   if (agent === void 0) return;
@@ -587,6 +599,7 @@ async function captureFirstTouch(ctx, fs, workingDirectory, store, exec) {
   if (paths.length === 0) return;
   const cwd = await workingDirectory.ensure(agent, exec.signal);
   await ensureStoreSession(store, agent.session, (message) => ctx.logger.warn(message));
+  const call = { sessionId: agent.session.id, entries: /* @__PURE__ */ new Map(), observed: /* @__PURE__ */ new Set() };
   for (const path of paths) {
     let target;
     try {
@@ -597,45 +610,68 @@ async function captureFirstTouch(ctx, fs, workingDirectory, store, exec) {
       }
       continue;
     }
-    if (fs.processPathFromHostPath(target.displayPath) === void 0) continue;
-    const { warnings } = await store.captureFirstTouch(agent.session.id, target.displayPath);
-    for (const warning of warnings) ctx.logger.warn(`[dsh-rewind] ${formatStoreWarning(warning)}`);
+    try {
+      if (fs.processPathFromHostPath(target.displayPath) === void 0) continue;
+      if (call.entries.has(target.displayPath)) continue;
+      const { staged, token, warnings } = await store.stageFirstTouch(agent.session.id, target.displayPath);
+      for (const warning of warnings) ctx.logger.warn(`[dsh-rewind] ${formatStoreWarning(warning)}`);
+      if (staged && token !== null) call.entries.set(target.displayPath, { path: target.displayPath, token });
+    } catch (error) {
+      ctx.logger.warn(`[dsh-rewind] first-touch stage failed for ${path}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (call.entries.size === 0) return;
+  active.set(exec, call);
+  return call;
+}
+async function finishStaged(ctx, store, active, exec, call) {
+  active.delete(exec);
+  for (const entry of call.entries.values()) {
+    try {
+      if (call.observed.has(entry.path)) {
+        const { warnings } = await store.commitFirstTouch(call.sessionId, entry.token);
+        for (const warning of warnings) ctx.logger.warn(`[dsh-rewind] ${formatStoreWarning(warning)}`);
+      } else {
+        await store.discardFirstTouch(call.sessionId, entry.token);
+      }
+    } catch (error) {
+      ctx.logger.warn(`[dsh-rewind] first-touch commit failed for ${entry.path}: ${error instanceof Error ? error.message : String(error)}`);
+      await store.discardFirstTouch(call.sessionId, entry.token).catch(() => void 0);
+    }
   }
 }
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-function createCandidatesHandler(agentsOf) {
+function agentOfPayload(payload, agentsOf, logError) {
+  const sessionId = payload["sessionId"];
+  if (typeof sessionId !== "string" || sessionId.length === 0) {
+    return contractFailure("bad-request", "sessionId must be a non-empty string");
+  }
+  const agents = agentsOf();
+  if (agents === void 0) {
+    logError("[dsh-rewind] the agent registry is unavailable");
+    return contractFailure("internal", "the agent registry is unavailable");
+  }
+  const agent = agents.get(sessionId);
+  if (agent === void 0) {
+    return contractFailure("session-not-found", `session ${sessionId} is not attached`);
+  }
+  return agent;
+}
+function createCandidatesHandler(agentsOf, logError) {
   return async (request) => {
-    const failure = (code, message) => Response.json({
-      ok: false,
-      error: { code, message, details: {} }
-    });
     try {
-      if (request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() !== "application/json") {
-        return new Response("content type must be application/json", { status: 415 });
-      }
-      let payload;
-      try {
-        payload = await request.json();
-      } catch {
-        return failure("rewind/bad-request", "body is not JSON");
-      }
-      if (!isRecord(payload)) return failure("rewind/bad-request", "invalid payload");
-      const sessionId = payload["sessionId"];
-      if (typeof sessionId !== "string" || sessionId.length === 0) {
-        return failure("rewind/bad-request", "sessionId must be a non-empty string");
-      }
-      const agents = agentsOf();
-      if (agents === void 0) return failure("rewind/agents-unavailable", "agent registry is unavailable");
-      const agent = agents.get(sessionId);
-      if (agent === void 0) return failure("rewind/session-not-found", `session ${sessionId} is not attached`);
-      return Response.json({
-        ok: true,
-        value: { candidates: listRewindCandidates(await agent.session.readEvents(), agent.session.surface.nodes) }
+      const parsed = await readContractPayload(request);
+      if (!parsed.ok) return parsed.response;
+      const agent = agentOfPayload(parsed.payload, agentsOf, logError);
+      if (agent instanceof Response) return agent;
+      return contractSuccess({
+        candidates: listRewindCandidates(await agent.session.readEvents(), agent.session.surface.nodes)
       });
     } catch (error) {
-      return failure("rewind/failed", error instanceof Error ? error.message : String(error));
+      logError(`[dsh-rewind] candidates route failed: ${error instanceof Error ? error.message : String(error)}`);
+      return contractFailure("internal", "internal error");
     }
   };
 }
@@ -671,22 +707,7 @@ async function readContractPayload(request) {
   return { ok: true, payload };
 }
 function createContractHandlers(deps) {
-  const agentOf = (payload) => {
-    const sessionId = payload["sessionId"];
-    if (typeof sessionId !== "string" || sessionId.length === 0) {
-      return contractFailure("bad-request", "sessionId must be a non-empty string");
-    }
-    const agents = deps.agents();
-    if (agents === void 0) {
-      deps.logError("[dsh-rewind] the agent registry is unavailable");
-      return contractFailure("internal", "the agent registry is unavailable");
-    }
-    const agent = agents.get(sessionId);
-    if (agent === void 0) {
-      return contractFailure("session-not-found", `session ${sessionId} is not attached`);
-    }
-    return agent;
-  };
+  const agentOf = (payload) => agentOfPayload(payload, deps.agents, deps.logError);
   const health = async () => contractSuccess({ contract: CONTRACT_VERSION });
   const targetSeqOf = async (payload, session) => {
     const seq = payload["seq"];
@@ -905,16 +926,19 @@ function apply(ctx, config) {
         ctx.logger.error(`[dsh-rewind] route registration failed for ${path}: ${error instanceof Error ? error.message : String(error)}`);
       }
     };
+    const logError = (message) => {
+      ctx.logger.error(message);
+    };
     const contract = createContractHandlers({
       engine,
       agents: agentsOf,
       syncFiles: (agent, files) => syncCommittedFiles(ctx, fsService, agent, files),
-      logError: (message) => ctx.logger.error(message)
+      logError
     });
     registerRoute(CONTRACT_HEALTH_PATH, ["GET"], contract.health);
     registerRoute(CONTRACT_PREVIEW_PATH, ["POST"], contract.preview);
     registerRoute(CONTRACT_COMMIT_PATH, ["POST"], contract.commit);
-    registerRoute(REWIND_CANDIDATES_PATH, ["POST"], createCandidatesHandler(agentsOf));
+    registerRoute(REWIND_CANDIDATES_PATH, ["POST"], createCandidatesHandler(agentsOf, logError));
   });
   ctx.inject(["fs", "workingDirectory"], (scope) => {
     const fs = scope.fs;
@@ -923,24 +947,34 @@ function apply(ctx, config) {
     scope.effect(() => () => {
       fsService = void 0;
     }, "dsh-rewind fs capture");
+    const active = /* @__PURE__ */ new Map();
+    scope.on("fs/observed", (target, _observation, actor) => {
+      if (actor === void 0) return;
+      active.get(actor)?.observed.add(target.displayPath);
+    });
     scope.on("tools/execute", async (exec, next) => {
       if (lifecycle.signal.aborted) return next();
       const session = exec.agent?.session;
       if (session !== void 0 && !isSubagentSession(session)) {
         void maybeRunAutoCleanup(ctx, store, session.id, config, lifecycle.signal, cleanupGate);
       }
+      let staged;
       try {
         if (!isFileCheckpointingEnabled(config)) {
           if (session !== void 0 && !isSubagentSession(session)) {
             await store.abandonCurrent(session.id).catch(() => void 0);
           }
         } else {
-          await captureFirstTouch(ctx, fs, workingDirectory, store, exec);
+          staged = await stageFirstTouch(ctx, fs, workingDirectory, store, exec, active);
         }
       } catch (error) {
-        ctx.logger.warn(`[dsh-rewind] first-touch capture failed for ${exec.name}: ${error instanceof Error ? error.message : String(error)}`);
+        ctx.logger.warn(`[dsh-rewind] first-touch stage failed for ${exec.name}: ${error instanceof Error ? error.message : String(error)}`);
       }
-      return next();
+      try {
+        return await next();
+      } finally {
+        if (staged !== void 0) await finishStaged(ctx, store, active, exec, staged);
+      }
     });
   });
 }

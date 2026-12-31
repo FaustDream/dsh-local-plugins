@@ -40,12 +40,17 @@ assert.ok(Array.isArray(def.inject), 'rewind declares inject')
 assert.ok(clientSource.includes("mountGated('rewind', make_rewind, 'rewind')"), 'gated by 通用 master switch')
 assert.ok(/id: 'rewind',\s+order: 34/.test(clientSource), 'rewind settings tab moved into the suite')
 assert.ok(clientSource.includes('case "target-missing":') && clientSource.includes('makeSettingsCardHook'), 'rewind surfaces compaction-folded targets clearly and adapts snapshot store')
+assert.ok(clientSource.includes('async function discardBody(response)') && clientSource.includes('await discardBody(response)'), '0.30.2 cancels unread candidate response bodies on non-2xx')
+assert.ok(read('rewind/lib/index.js').includes('async stageFirstTouch(') && read('rewind/lib/index.js').includes('async commitFirstTouch('), '0.30.x native checkpoint contract kept in host bundle')
+for (const target of ['linux-arm64', 'linux-x64', 'macos-arm64', 'macos-x64', 'win-x64']) {
+  assert.ok(fs.existsSync(path.join(dir, 'rewind', 'lib', 'native', target, 'store.node')), `native store retained for ${target}`)
+}
 assert.ok(readMain('client.js').includes('rewind: true'), 'switch defaults on')
 
 // --- upstream package retained ---
 const pkg = JSON.parse(read('package.json'))
 assert.match(pkg.version, /^\d+\.\d+\.\d+$/, 'package version is exact SemVer')
-const [folder, version] = ['rewind', '0.29.0']
+const [folder, version] = ['rewind', '0.30.2']
 assert.ok(fs.existsSync(path.join(dir, folder, 'LICENSE')), `${folder} retains upstream LICENSE`)
 assert.equal(JSON.parse(read(`${folder}/package.json`)).version, version, `${folder} records upstream baseline`)
 assert.ok(pkg.files.includes(folder), `${folder} is published`)

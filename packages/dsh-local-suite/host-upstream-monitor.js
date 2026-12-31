@@ -13,12 +13,12 @@ export const UPSTREAM_SOURCES = Object.freeze([
   {
     id: 'dsh-archive-manager', label: 'DSH Archive Manager（归档管理）', kind: 'merged',
     npm: '@michengai/dsh-archive-manager', repo: 'MichengAI/dsh-archive-manager',
-    baselineVersion: '1.12.0', mergedInto: '设置 → 归档会话（含归档对话工具）',
+    baselineVersion: '1.12.4', mergedInto: '设置 → 归档会话（含归档对话工具）',
   },
   {
     id: 'dsh-brief-sidebar', label: '会话简报侧栏（dsh-brief-sidebar）', kind: 'merged',
     npm: 'dsh-brief-sidebar', repo: 'drscrewdriver/dsh-brief-sidebar',
-    baselineVersion: '0.9.90', mergedInto: '会话简报 → 右侧栏「概要」tab',
+    baselineVersion: '0.9.91', mergedInto: '会话简报 → 右侧栏「概要」tab',
   },
   {
     id: 'billion-context', label: '上下文压缩（billion-context）', kind: 'merged',
@@ -33,7 +33,7 @@ export const UPSTREAM_SOURCES = Object.freeze([
   {
     id: 'dsh-rewind-plugin', label: '会话回溯（dsh-rewind-plugin）', kind: 'merged',
     npm: 'dsh-rewind-plugin', repo: 'SiriLee/dsh-rewind',
-    baselineVersion: '0.29.0', mergedInto: '会话回溯 → 集成设置「会话回溯」标签',
+    baselineVersion: '0.30.2', mergedInto: '会话回溯 → 集成设置「会话回溯」标签',
   },
   {
     id: 'dsh-codex-effort-slider', label: '推理等级滑条（dsh-codex-effort-slider）', kind: 'merged',

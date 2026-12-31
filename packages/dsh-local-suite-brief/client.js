@@ -5,7 +5,7 @@ window.__ModuleLoader__.load({
     const { suite, suiteReact, SuiteSwitch, GroupedSettings, SettingsTabBoundary, SettingsTabBody, getSuiteSwitches, getSuiteSwitch, setSuiteSwitch, subscribeSuiteSwitches, getDragSettings, setDragSettings, subscribeDragSettings, getReferenceCollapse, setReferenceCollapse, subscribeReferenceCollapse } = require('dsh-local-suite-hub')
 
     // ---- feature: brief-sidebar ----
-    // ==================== 域 13：会话简报（dsh-brief-sidebar 0.9.90 客户端内联） ====================
+    // ==================== 域 13：会话简报（dsh-brief-sidebar 0.9.91 客户端内联） ====================
     // 上游 dsh-brief-sidebar（MIT，drscrewdriver/dsh-brief-sidebar）的 client 打包产物原样内联：
     // 右侧栏「概要」tab（进展 / 产物 / 引用 各分区）、原生右侧栏兜底与官方 todo 条遮蔽。
     // 3 个开关（showMemorySlots / showMemoryRecall / showSpiritEcho）改由套件设置标签读写
@@ -6376,7 +6376,7 @@ window.__ModuleLoader__.load({
 			line1.className = "dsh-star-foot-line";
 			const ver = d.createElement("span");
 			ver.className = "dsh-star-ver";
-			ver.textContent = "v0.9.90";
+			ver.textContent = "v0.9.91";
 			line1.appendChild(ver);
 			line1.appendChild(footDot(d));
 			line1.appendChild(footItem(d, "span", copy.ask));

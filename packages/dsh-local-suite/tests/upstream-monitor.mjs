@@ -10,7 +10,7 @@ assert.equal(UPSTREAM_SOURCES.filter(s => s.kind === 'reference').length, 2, 'tw
 const am = UPSTREAM_SOURCES.find(s => s.id === 'dsh-archive-manager')
 assert.equal(am.npm, '@michengai/dsh-archive-manager')
 assert.equal(am.repo, 'MichengAI/dsh-archive-manager')
-assert.equal(am.baselineVersion, '1.12.0', 'baseline follows the merged upstream version')
+assert.equal(am.baselineVersion, '1.12.4', 'baseline follows the merged upstream version')
 assert.equal(UPSTREAM_SOURCES.find(s => s.id === 'dsh-market-expand').npm, null, 'expand is GitHub-only')
 assert.equal(UPSTREAM_SOURCES.find(s => s.id === 'dsh-market-expand').baselineVersion, '1.4.4')
 
@@ -26,9 +26,9 @@ assert.equal(compareSemver('1.0.0-rc.1', '1.0.0-beta.9'), 1)
 
 const json = (obj, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => obj })
 const AM_NPM = {
-  'dist-tags': { latest: '1.12.0' },
+  'dist-tags': { latest: '1.12.4' },
 }
-const AM_TAGS = [{ name: 'v1.12.0' }, { name: 'v1.10.3' }, { name: 'not-a-version' }]
+const AM_TAGS = [{ name: 'v1.12.4' }, { name: 'v1.10.3' }, { name: 'not-a-version' }]
 function fakeFetch(routes) {
   const calls = []
   const impl = async (url, init) => {
@@ -50,7 +50,7 @@ const NOTE_FIELDS = ['updates', 'npmVersionsSince', 'recentReleases', 'compareUr
   const r = await checkSource(am, f)
   assert.equal(r.hasUpdate, false)
   assert.equal(r.status, 'current')
-  assert.equal(r.latestVersion, '1.12.0')
+  assert.equal(r.latestVersion, '1.12.4')
   assert.equal(r.repoUrl, 'https://github.com/MichengAI/dsh-archive-manager')
   assert.equal(r.error, null)
   for (const field of NOTE_FIELDS) assert.equal(field in r, false, `release details not carried: ${field}`)
@@ -65,7 +65,7 @@ const NOTE_FIELDS = ['updates', 'npmVersionsSince', 'recentReleases', 'compareUr
   assert.equal(r.hasUpdate, true)
   assert.equal(r.status, 'update')
   assert.equal(r.baselineVersion, '1.10.3')
-  assert.equal(r.latestVersion, '1.12.0')
+  assert.equal(r.latestVersion, '1.12.4')
   for (const field of NOTE_FIELDS) assert.equal(field in r, false)
 }
 
@@ -78,7 +78,7 @@ const NOTE_FIELDS = ['updates', 'npmVersionsSince', 'recentReleases', 'compareUr
   }))
   assert.equal(r.hasUpdate, true)
   assert.equal(r.status, 'update')
-  assert.equal(r.latestVersion, '1.12.0')
+  assert.equal(r.latestVersion, '1.12.4')
   assert.equal(r.error, null, 'partial GitHub failure does not downgrade an npm verdict')
 }
 
@@ -122,19 +122,19 @@ const NOTE_FIELDS = ['updates', 'npmVersionsSince', 'recentReleases', 'compareUr
 const allUpToDateFetch = () => fakeFetch({
   'registry.npmjs.org': (url) => {
     if (url.includes('dsh-archive-manager')) return json(AM_NPM)
-    if (url.includes('dsh-brief-sidebar')) return json({ 'dist-tags': { latest: '0.9.90' } })
+    if (url.includes('dsh-brief-sidebar')) return json({ 'dist-tags': { latest: '0.9.91' } })
     if (url.includes('billion-context')) return json({ 'dist-tags': { latest: '0.1.219' } })
     if (url.includes('dsh-prompt-rewriter')) return json({ 'dist-tags': { latest: '1.14.0' } })
-    if (url.includes('dsh-rewind-plugin')) return json({ 'dist-tags': { latest: '0.29.0' } })
+    if (url.includes('dsh-rewind-plugin')) return json({ 'dist-tags': { latest: '0.30.2' } })
     if (url.includes('dsh-classic-coding')) return json({ 'dist-tags': { latest: '3.1.0' } })
     if (url.includes('dsh-codex-effort-slider')) return json({ 'dist-tags': { latest: '2.0.6' } })
     throw new Error('unexpected npm ' + url)
   },
   'api.github.com': (url) => {
     if (url.includes('MichengAI')) return json(AM_TAGS)
-    if (url.includes('dsh-brief-sidebar')) return json([{ name: 'v0.9.90' }])
+    if (url.includes('dsh-brief-sidebar')) return json([{ name: 'v0.9.91' }])
     if (url.includes('dsh-prompt-rewriter')) return json([{ name: 'v1.14.0' }])
-    if (url.includes('SiriLee/dsh-rewind')) return json([{ name: 'v0.29.0' }])
+    if (url.includes('SiriLee/dsh-rewind')) return json([{ name: 'v0.30.2' }])
     if (url.includes('ranxianglei/billion-context')) return json([{ name: 'v0.1.219' }])
     if (url.includes('dsh-market-expand')) return json([{ name: 'v1.4.4' }])
     if (url.includes('dock-editor')) return json([{ name: 'v2.0.0' }])

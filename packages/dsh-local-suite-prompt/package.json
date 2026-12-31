@@ -1,6 +1,6 @@
 {
   "name": "dsh-local-suite-prompt",
-  "version": "1.24.1",
+  "version": "1.24.2",
   "type": "module",
   "description": "输入框原地改写草稿、三套规则集、自定义规则与下一条提示词预测。",
   "license": "MIT",
@@ -63,6 +63,6 @@
     "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
   },
   "dependencies": {
-    "dsh-local-suite": "1.24.1"
+    "dsh-local-suite": "1.24.2"
   }
 }

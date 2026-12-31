@@ -4,7 +4,7 @@
 import z from '@deepseek-ai/schemastery'
 
 export const Config = z.object({
-  // dsh-rewind-plugin (0.29.0)
+  // dsh-rewind-plugin (0.30.2)
   fileCheckpointingEnabled: z.boolean().volatile().description({ zh: '文件检查点', en: 'File checkpointing' }),
   autoCleanupEnabled: z.boolean().volatile().description({ zh: '自动清理快照', en: 'Automatic snapshot cleanup' }),
   autoCleanupMaxAgeDays: z.number().step(1).min(1).volatile().description({ zh: '快照保留天数', en: 'Snapshot retention days' }),

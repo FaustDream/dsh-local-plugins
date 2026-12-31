@@ -31,7 +31,7 @@ assert.ok(indexSource.includes("import * as briefSidebar from './host-brief-side
 assert.ok(indexSource.includes("['brief-sidebar', briefSidebar]"), 'brief sidebar is a HOST_MODULES entry')
 assert.ok(mainIndexSource.includes("['upstream-monitor', upstreamMonitor]"), 'upstream monitor stays registered in the core package')
 assert.ok(monitor.includes("id: 'dsh-brief-sidebar'"), 'upstream monitor tracks dsh-brief-sidebar')
-assert.ok(monitor.includes("baselineVersion: '0.9.90'"), 'baseline records the merged upstream version')
+assert.ok(monitor.includes("baselineVersion: '0.9.91'"), 'baseline records the merged upstream version')
 
 // ---- 简报子包 client：内联上游工厂 + 套件开关与设置标签 ----
 assert.ok(source.includes('function make_brief_sidebar(require, suite)'), 'brief sidebar factory exists')
@@ -76,4 +76,4 @@ const plugin = mounted[0]
 assert.deepEqual([...plugin.inject], ['slots', 'locale'], 'upstream inject list preserved')
 assert.equal(typeof plugin.apply, 'function')
 
-console.log('PASS dsh-brief-sidebar 0.9.90 host tree, inlined client, settings store and switch wiring')
+console.log('PASS dsh-brief-sidebar 0.9.91 host tree, inlined client, settings store and switch wiring')

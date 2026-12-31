@@ -1,5 +1,5 @@
 /**
- * dsh-local-suite — dsh-rewind-plugin 0.29.0 host adapter.
+ * dsh-local-suite — dsh-rewind-plugin 0.30.2 host adapter.
  *
  * The upstream host code (./rewind/lib/index.js) owns the native checkpoint
  * store, first-touch capture and `/api/dsh-rewind/*` contract routes. Its

@@ -28,10 +28,21 @@ assert.equal(amFiles.filter(f => f.endsWith('.js')).length, 25, '25 upstream hos
 assert.ok(fs.readFileSync(path.join(amDir, 'LICENSE'), 'utf8').includes('Apache License'), 'upstream Apache-2.0 LICENSE preserved')
 const amPkg = JSON.parse(fs.readFileSync(path.join(amDir, 'package.json'), 'utf8'))
 assert.equal(amPkg.type, 'module')
-assert.equal(amPkg.version, '1.12.0', 'merged upstream version recorded')
+assert.equal(amPkg.version, '1.12.4', 'merged upstream version recorded')
 for (const peer of ['@deepseek-ai/cordis', '@deepseek-ai/dsh-workspace', '@deepseek-ai/dsh-typert-protocol', '@deepseek-ai/dsh-session-projection-cache', '@deepseek-ai/dsh-session', '@deepseek-ai/dsh-storage-domain', '@deepseek-ai/dsh-spill-local', '@deepseek-ai/schemastery']) {
   assert.ok(peer in amPkg.peerDependencies, `nested package declares peer ${peer}`)
 }
+
+// ---- 1.12.4 issue #155 回归：域生命周期由托管控制器管理，不再缓存已关闭的 domain promise ----
+const wsSource = read('archive-manager/workspace.js')
+const hostInstallSource = read('archive-manager/host-install.js')
+for (const marker of ['class ManagedDomainSlot', 'createWorkspaceDomainController', 'runWithManagedDomain', 'requireActiveDomainController', 'createDomainClosedError', 'attachStorageContext']) {
+  assert.ok(wsSource.includes(marker), `workspace.js keeps ${marker} (issue #155 storage domain lifecycle)`)
+}
+assert.equal(wsSource.includes('this.archivedWorkspacesDomainPromise'), false, 'no uncached domain promise can outlive domain close')
+assert.equal(wsSource.includes('this.favoriteDomainPromise'), false, 'no cached favorite domain promise')
+assert.ok(hostInstallSource.includes('createWorkspaceDomainController(registry, { ownerCtx: ctx })'), 'host-install wires the managed domain controller')
+assert.ok(hostInstallSource.includes('domainController.attachStorageContext(hostCtx)'), 'host-install attaches the live storage context')
 
 const archivePkg = JSON.parse(read('package.json'))
 const suitePkg = JSON.parse(readMain('package.json'))
