@@ -1,6 +1,6 @@
 {
   "name": "dsh-local-suite-market",
-  "version": "1.24.2",
+  "version": "1.24.3",
   "type": "module",
   "description": "批量更新 npm/GitHub 插件（红绿灯与自动回退）、本地 link 插件快照升级、DSH 桌面端更新兜底与 dshmarket_update 工具。",
   "license": "MIT",
@@ -64,6 +64,6 @@
     "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
   },
   "dependencies": {
-    "dsh-local-suite": "1.24.2"
+    "dsh-local-suite": "1.24.3"
   }
 }

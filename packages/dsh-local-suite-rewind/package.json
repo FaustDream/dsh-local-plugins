@@ -1,6 +1,6 @@
 {
   "name": "dsh-local-suite-rewind",
-  "version": "1.24.2",
+  "version": "1.24.3",
   "type": "module",
   "description": "按消息回退会话并恢复工作区文件检查点，支持文件快照与自动清理设置。",
   "license": "MIT",
@@ -63,6 +63,6 @@
     "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
   },
   "dependencies": {
-    "dsh-local-suite": "1.24.2"
+    "dsh-local-suite": "1.24.3"
   }
 }

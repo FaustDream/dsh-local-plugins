@@ -1,6 +1,6 @@
 {
   "name": "dsh-local-suite-session-move",
-  "version": "1.24.2",
+  "version": "1.24.3",
   "type": "module",
   "description": "左侧会话行拖动手柄直接跨工作区移动会话，提供 session_move 工具与 /session-move 命令。",
   "license": "MIT",
@@ -61,6 +61,6 @@
     "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0"
   },
   "dependencies": {
-    "dsh-local-suite": "1.24.2"
+    "dsh-local-suite": "1.24.3"
   }
 }
